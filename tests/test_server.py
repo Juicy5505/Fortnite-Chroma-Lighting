@@ -31,11 +31,14 @@ class StatusTests(unittest.IsolatedAsyncioTestCase):
 
     def test_gameplay_tool_reports_quickbar_and_requires_heartbeat(self):
         state={'fresh':True,'controller_version':'0.2.12','mode':'idle','gameplay':{'slots':{'1':'rare'},'slot':2,'emoting':False},
-               'observer_diagnostics':{'slot_scan':['rare',None,None,None,None]}}
+               'build_pad':{'edit_grid':3,'edit_cells':[True,False,None],'screen_calibrated':False},
+               'observer_diagnostics':{'slot_scan':['rare',None,None,None,None],'resources':[100,90,80],'edit_scan':[3,[],.8]}}
         with patch.object(server,'controller_state',return_value=state):
             result=server.razer_get_gameplay()
         self.assertEqual(result['gameplay']['slots'],{'1':'rare'})
         self.assertEqual(result['slot_scan'][0],'rare')
+        self.assertEqual(result['build_pad'],state['build_pad'])
+        self.assertEqual(result['build_scan']['resources'],[100,90,80])
         self.assertIs(result['physical_verified'],False)
         with patch.object(server,'controller_state',return_value={'fresh':False}):
             with self.assertRaises(ValueError): server.razer_get_gameplay()

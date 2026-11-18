@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.18
+
+- Connected the four build-piece bindings to distinct whitish-blue numpad silhouettes. Other numpad keys are dark while showing a build; the main hotbar row and mouse/bungee rarity layouts continue.
+- Added perspective-corrected 3x3 and 2x2 edit-grid reading behind explicit CONFIRM/RESET context. Two distinct matching frames authorize lit retained cells; removed or uncertain cells are dark. Live color polarity and HUD calibration remain pending.
+- Added a 0.95-second material fill/glint confined to the saved placed shape, authorized by a recent placement input and stable wood/brick/metal count deduction. Blocked clicks, unknown material and ambiguous piece changes do not authorize shimmer. Infinite-resource Creative is unsupported.
+- Added build evidence to MCP gameplay diagnostics and packaged the OpenCV dependency. All 136 offline tests pass, including 15 new build/image tests. Live construction timing, rotations and arbitrary edited silhouettes outside the edit panel remain unverified or unsupported.
+
 ## 0.2.17
 
 - Emote DJ: fractional bar edges, bass-attack blooms, treble highlights and music-driven color travel. No tempo guessing or audio recording.

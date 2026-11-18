@@ -15,6 +15,7 @@ import time
 from gameplay import Hud, CONSUMABLES
 from effects import visible_event
 from capture import ClientCapture
+from build_vision import edit_context, edit_grid, resource_counts
 
 
 def normalize(text):
@@ -282,7 +283,7 @@ def weapon_class(text):
 
 def parse_hud(sequence, observed, center, item_text, stats_text, bars=None,
               selection=None, rarity=None, confidence=0., capture_ms=0, ammo_text='',
-              slot=None, slot_scan=(), spectator_text=''):
+              slot=None, slot_scan=(), spectator_text='', resources=(), edit_scan=(0,(),0.)):
     center, lower = normalize(center), normalize(item_text)
     menu = bool(re.search(r'\b(resume game|return to lobby|settings menu|report player|leave match)\b', center))
     selected = visible_event(lower)
@@ -326,7 +327,12 @@ def parse_hud(sequence, observed, center, item_text, stats_text, bars=None,
                emote=bool(re.search(r'\b(stop emoting|stop emote|cancel emote)\b',lower+' '+center)),
                notice=notice,capture_ms=capture_ms,slot=slot if selection else None,
                slot_scan=tuple(slot_scan) if selection else (),
-               spectating=not menu and bool(re.search(r'\bspectating\b', normalize(spectator_text))))
+               spectating=not menu and bool(re.search(r'\bspectating\b', normalize(spectator_text))),
+               edit_mode=not menu and edit_context(center),
+               edit_grid=edit_scan[0] if edit_context(center) and not menu else 0,
+               edit_cells=tuple(edit_scan[1]) if edit_context(center) and not menu else (),
+               edit_confidence=edit_scan[2] if edit_context(center) and not menu else 0.,
+               resources=tuple(resources) if in_match and not menu else ())
 
 
 class Observer:
@@ -395,6 +401,10 @@ class Observer:
                         x,y=int(w*.166),int(h*(row-.012))
                         stats.extend(await read(shot.crop((x,y,int(w*.19),int(h*(row+.012)))),(x,y),(w,h),True,scale=4))
                     ammo=await read(shot.crop((int(w*.704),int(h*.892),int(w*.741),int(h*.925))),scale=4)
+                    resource_origin=(int(w*.78),int(h*.68))
+                    resource_words=await read(shot.crop((*resource_origin,w,int(h*.88))),resource_origin,(w,h),True,scale=2)
+                    resources=resource_counts(resource_words,(w,h))
+                    edit_scan=edit_grid(shot,edit_context(center))
                     slot_diagnostics={}
                     selection,rarity,confidence=selected_slot(shot,slot_diagnostics)
                     slot,slot_scan=slot_index(selection,(w,h)),scan_slots(shot)
@@ -405,10 +415,12 @@ class Observer:
                         continue
                     self.diagnostics={'item_text':item[:500], 'ammo_text':ammo[:100],
                                       'stats':stats, 'bars':bars, 'client_size':(w,h), 'slot_scan':slot_scan,
+                                      'resource_words':resource_words, 'resources':resources,
+                                      'edit_scan':edit_scan, 'edit_context':edit_context(center),
                                       **slot_diagnostics}
                     self.hud=parse_hud(sequence,captured_at,center,item,stats,bars,selection,rarity,confidence,
                                        round((observed-started)*1000),ammo_text=ammo,slot=slot,slot_scan=slot_scan,
-                                       spectator_text=spectator)
+                                       spectator_text=spectator,resources=resources,edit_scan=edit_scan)
                     current=self.hud
                     self.status=f'DirectX HUD: {"match" if current.in_match else "waiting for match HUD"}; {current.item or current.weapon or "item unknown"}; rarity {current.rarity or "unknown"} ({current.rarity_confidence:.0%})'
                 except Exception as exc:

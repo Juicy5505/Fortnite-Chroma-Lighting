@@ -1,5 +1,6 @@
 mcp==1.30.0
 numpy
+opencv-python-headless==4.14.0.94
 Pillow
 dxcam==0.3.0
 PyAudioWPatch

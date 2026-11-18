@@ -1,6 +1,6 @@
 # Numpad build-shape map
 
-Status: **design and offline animation preview only**. No live build-shape, material or placement detector was changed by this map.
+Status: **implemented in controller 0.2.18; live screen and hardware calibration pending**. The runtime consumes this JSON map. The browser remains an offline art-direction preview.
 
 Open [the interactive preview](build-keypad-map.html) to compare all four shapes, choose wood / brick / metal, replay the placement sparkle, and check the blue outline against different held-rarity backgrounds.
 
@@ -54,9 +54,9 @@ Pyramid silhouette: 8 is the peak, 4 and 6 form the sloping sides, and 1/2/3 for
 
 ## Color and timing
 
-1. **Blueprint:** screen-sampled whitish-blue outline (#A7B4D1), with a dim icy-blue interior. Only the selected shape changes.
+1. **Blueprint:** screen-sampled whitish-blue outline (#A7B4D1), with a dim icy-blue interior. Shape keys light; the remaining numpad keys go dark for contrast. Other keyboard regions retain their scene.
 2. **Successful placement:** the complete silhouette fills from bottom to top in the confirmed material color. A few short warm-white glints travel through the fill, like material pieces snapping into the build. The offline example lasts 0.95 seconds; this is an art-direction choice, not a claim about Fortnite construction timing.
-3. **Finished:** the full shape holds the material color while that placement is being represented. A subsequent preview returns to blue. Switching shapes resets the construction animation; leaving build mode returns these keys to the normal scene.
+3. **Finished:** after 0.95 seconds the runtime returns to the currently held blue preview. Switching pieces during construction does not move the saved placement shimmer. Leaving build mode restores the regular numpad scene after any confirmed placement tail. The browser's Finished button is a static art reference.
 
 The outline uses the brighter cool pixels of the visible stair preview. Because the preview is translucent, this is a scene reference rather than a calibrated LED match. Numeric evidence and pending references are in [color references](color-references.json). Material colors below remain design choices until their placed surfaces are reviewed.
 
@@ -70,13 +70,17 @@ Material palette:
 
 Sparkles stay inside the shape. Media controls, mouse, bungee, hotbar keys and other keyboard keys receive no build overlay. The mouse / bungee rarity scheme and held-rarity keyboard base keep their existing behavior.
 
-## Live implementation requirements
+## Runtime detection and edit mapping
 
-The current controller recognizes build-related input at low priority. That does not establish the chosen shape, material, or a successful placement. Do not show a material completion just because the player clicks: a blocked placement is not a placed build.
+Read-only Fortnite settings supply the wall, floor, stair and cone bindings. Fresh match HUD, foreground focus and unblocked local input are required. Trap/conflicting piece inputs clear the silhouette. Weapon/pickaxe selection exits the held preview; build toggle can return to the last known piece. Spectator camera inputs never establish a friend's shape or placement.
 
-A future live integration needs fresh evidence for the selected piece and material, a confirmed placement transition, reset rules for shape changes and build exit, and HUD-driven behavior when spectating. Unknown material must remain unknown. Local spectator camera inputs must not stand in for a friend's build actions. Existing higher-priority lighting events must retain their arbitration.
+Wall editing uses the nine keys 7/8/9, 4/5/6, 1/2/3 in screen row order. Floor editing uses top-left 7/8/4, top-right 9/+/6, bottom-left 1/0/2 and bottom-right 3/./Enter. The center 5 stays dark as a divider for this four-cell view. Each physical key has one LED, so tall Enter/+ cannot be divided.
 
-The map and browser animation do not implement those detectors and do not write to the game, SDK, Synapse or controller.
+The screen reader requires explicit English CONFIRM and RESET context, a perspective-correctable grid, and two distinct matching captured frames. Blue cells are provisionally treated as retained; neutral gray cells are treated as removed. Unknown/occluded cells stay dark. That polarity and actual HUD coverage still need live validation. Rotated builds and arbitrary edited silhouettes after leaving the grid are not recognized.
+
+A placement candidate saves the current silhouette at the input. Two fresh matching resource readings must show a deduction of 10 through 50 in exactly one material, within 1.8 seconds of a same-shape candidate. Only that saved shape receives the material fill and glints. A blocked click, resource change without a placement input, conflicting pieces or missing counts cannot authorize shimmer. Continuous rapid placements can remain unconfirmed; infinite-resource Creative cannot use this deduction detector. Material colors and the 0.95-second animation still need live comparison.
+
+Focus loss, stale HUD, menus, disabled automation and blocked input reset the build state. Visible edit grids can be mirrored while spectating, but spectator placement/held-piece detection is not implemented. MCP gameplay diagnostics expose build state and scan evidence with screen_calibrated=false. The browser page itself does not write to the game, SDK, Synapse or controller.
 
 ## Coordinate provenance
 

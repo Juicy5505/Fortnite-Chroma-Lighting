@@ -1,16 +1,24 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fortnite-chroma",
-  "version": "0.1.0",
+  "version": "0.2.18",
   "description": "Local Razer Chroma diagnostics and a custom Fortnite lighting controller.",
-  "author": {"name": "Alex"},
-  "extensions": {"com.openai": {"interface": {
-    "displayName": "Fortnite Chroma",
-    "shortDescription": "Control local Razer lighting",
-    "longDescription": "Manage Razer Chroma Apps, preview effects, and control a local Fortnite lighting renderer with input-inferred pickaxe bursts, English HUD recognition, and a system-audio rainbow equalizer.",
-    "developerName": "Alex",
-    "category": "Productivity",
-    "capabilities": ["Interactive"],
-    "defaultPrompt": "Check my Razer Chroma devices and apply my custom Fortnite lighting."
-  }}}
+  "author": {
+    "name": "Alex"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Fortnite Chroma",
+        "shortDescription": "Control local Razer lighting",
+        "longDescription": "Manage Razer Chroma Apps, preview effects, and control a local Fortnite lighting renderer with input-inferred pickaxe bursts, English HUD recognition, and a system-audio rainbow equalizer.",
+        "developerName": "Alex",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": "Check my Razer Chroma devices and apply my custom Fortnite lighting."
+      }
+    }
+  }
 }

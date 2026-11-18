@@ -12,6 +12,7 @@ import tkinter as tk
 from tkinter import ttk
 from effects import EFFECTS, MODES, frame, compose, slot_overlay, bungee_overlay, held_rarity, lighting_summary, SelectionRipple
 from gameplay import Gameplay
+from builds import BuildPad
 import keybinds
 from hud import Observer
 from output import LightingOutput
@@ -68,6 +69,7 @@ class App:
         self.audio = Audio()
         self.observer = Observer(in_fortnite)
         self.gameplay = Gameplay()
+        self.build_pad = BuildPad()
         self.selection_ripple = SelectionRipple()
         self.manual_mode = None
         self.chat_open = False
@@ -244,6 +246,8 @@ class App:
         held=frozenset(role for role,codes in self.binds.items() if codes & role_keys)
         self.gameplay.tick(now,foreground,self.automatic.get(),self.observer.hud,
                            click,equip,switch,blocked,self.harvest.get(),moves,moving,held=held)
+        self.build_pad.tick(now,self.gameplay.hud,enabled=foreground and self.automatic.get() and not self.manual_mode,
+                            blocked=blocked,moves=moves,click=click,equip=equip,switch=switch)
         self.pickaxe_selected=self.gameplay.pickaxe
         overrides=None
         slot_view=None
@@ -253,6 +257,9 @@ class App:
             pixels=frame(self.mode,now-self.started,self.audio.bands,self.brightness.get(),dj_background=self.dj_background.get(),dj_motion=self.audio.motion)
         else:
             action=self.gameplay.action
+            # Build/edit feedback belongs solely to the numpad overlay.
+            if action and action.mode in ('build','edit'):
+                action=None
             self.mode=action.mode if action else self.gameplay.base
             slot_view=self.gameplay.slot_view(now)
             equipped_rarity=(held_rarity(slot_view) if slot_view else None)
@@ -264,6 +271,8 @@ class App:
             # Quickbar rarities: keys 1-5, scroll wheel = previous slot, logo/underglow = next.
             keyboard,mouse=slot_overlay(slot_view,now,self.brightness.get())
             for (r,c),rgb in keyboard.items():
+                pixels[r][c]=rgb
+            for (r,c),rgb in self.build_pad.overlay(now,self.brightness.get()).items():
                 pixels[r][c]=rgb
             overrides={'mouse':mouse,'bungee':bungee_overlay(slot_view,self.brightness.get())} if slot_view else None
         for r in range(6):
@@ -297,7 +306,7 @@ class App:
         self.detail.set(self.observer.status+'\n'+self.audio.status)
         if now-self.last_save>1:
             self.last_save=now
-            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.17','keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
+            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.18','keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
             tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2)); tmp.replace(STATE)
     def close(self):
         self.output=False

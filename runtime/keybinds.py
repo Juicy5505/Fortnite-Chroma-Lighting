@@ -30,6 +30,8 @@ ROLES = {'jump':('Jump',),'sprint':('Sprint',),'crouch':('Crouch',),'use':('Use'
          'build':('HotbarKeyF1','HotbarKeyF2','HotbarKeyF3','HotbarKeyF4','HotbarKeyF5'),
          'slots':('HotbarKey2','HotbarKey3','HotbarKey4','HotbarKey5','HotbarKey6'),
          'build_toggle':('SwitchQuickbar',),
+         'build_wall':('HotbarKeyF1',),'build_floor':('HotbarKeyF2',),
+         'build_stair':('HotbarKeyF3',),'build_cone':('HotbarKeyF4',),
          # Emote keys start an emote directly; the picker (wheel) needs a selection.
          'emote':tuple(f'LockerEmote{n}' for n in range(1,9))+('ReplayLastEmote',),
          'emote_picker':('EmotePicker',)}
@@ -43,7 +45,9 @@ ALEX_DEFAULTS = {'jump':('SpaceBar',),'sprint':('LeftControl',),'crouch':('Thumb
                  'slots':('One','Two','Three','Four','Five'),'build_toggle':('Q',),
                  'emote':('NumPadOne','NumPadTwo','NumPadThree','NumPadFour','NumPadFive',
                           'NumPadSix','NumPadSeven','NumPadEight','Backslash'),
-                 'emote_picker':('B',)}
+                 'emote_picker':('B',),
+                 'build_wall':('CapsLock',),'build_floor':('F',),
+                 'build_stair':('LeftShift',),'build_cone':('ThumbMouseButton2',)}
 
 
 def _fstring(data, start):

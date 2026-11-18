@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "status": "design only; not connected to live effects",
+  "status": "runtime 0.2.18; offline tests passed; live screen and hardware calibration pending",
   "keyboard": "Razer Huntsman Elite (installed SDK metadata)",
   "layout": "ANSI numpad; confirm physical legends if different",
   "canvas": "17-key numpad; media controls illustrated but excluded from build overlay",
@@ -347,7 +347,7 @@
       "description": "Pyramid silhouette: 8 is the peak, 4 and 6 form the sloping sides, and 1/2/3 form the broad base. 5 fills the middle."
     }
   ],
-  "scope": "Only selected numpad shape keys change for builds. Media controls and other keys retain their existing lighting; main number-row 1-5 hotbar stays intact.",
+  "scope": "Numpad silhouette keys light; other numpad cells are dark during build/edit. Main number-row hotbar, mouse, bungee and other keyboard regions retain their existing behavior.",
   "sources": {
     "key_addresses": "../research/official-wrapper/RzChromaSDKTypes.h",
     "physical_layout": "https://dl.razerzone.com/manuals/HuntsmanElite/RZR_HuntsmanElite_IPIG.pdf",
@@ -424,8 +424,8 @@
   "animation": {
     "blueprint": "Screen-sampled whitish-blue outline (#A7B4D1) with a dim interior on the selected numpad silhouette",
     "placing": "0.95 second bottom-to-top material fill with brief warm-white glints confined to the shape",
-    "finished": "Steady material on the complete shape",
-    "evidence": "Design preview only. Existing build input inference does not confirm successful placement or material; live detection is not implemented by this map."
+    "finished": "After 0.95 seconds return to the current held blue silhouette; saved placement mask does not move when the piece changes",
+    "evidence": "Recent place input plus stable single-material resource deduction; click alone is insufficient. Live calibration and infinite-resource Creative support pending."
   },
   "color_reference": {
     "file": "color-references.json",

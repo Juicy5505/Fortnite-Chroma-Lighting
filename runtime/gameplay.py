@@ -44,6 +44,11 @@ class Hud:
     slot: int | None = None       # selected quickbar slot: 0 pickaxe, 1-5
     slot_scan: tuple = ()         # rarity per slot 1-5 read from tile colors, None unknown
     spectating: bool = False      # explicit visible SPECTATING banner, not local input
+    edit_mode: bool = False
+    edit_grid: int = 0
+    edit_cells: tuple = ()       # row-major retained=True, removed=False, unknown=None
+    edit_confidence: float = 0.
+    resources: tuple = ()        # visible wood/brick/metal counts, else unknown
 
 @dataclass
 class Action:

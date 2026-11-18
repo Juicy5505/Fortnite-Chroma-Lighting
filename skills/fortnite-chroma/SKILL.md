@@ -20,11 +20,11 @@ Use the `razer-local` MCP server. Everything it touches is on this PC: the insta
 - `control_active: true` in diagnostics means Chroma gave this app output ownership. False while Fortnite is closed is normal.
 - Everything automatic is inference from the visible English HUD (1920x1080 calibration) and from the user's own Fortnite keybinds (read-only from `ClientSettings.Sav`). None of it is game telemetry.
 
-## What the controller does (0.2.17)
+## What the controller does (0.2.18)
 
 - **Base scenes:** idle (animated equipped-rarity palette in a match, blue/violet island otherwise), storm (purple, from the visible storm warning), DJ (fractional rainbow equalizer, bass-attack blooms and treble accents from system-output audio FFT; never the microphone). Color travel follows audio energy rather than a fixed timer. Mixed playback audio is not isolated emote music or measured song tempo.
 - **Weapons:** each class has its own shape (rifle, shotgun, SMG, pistol, sniper, explosive) in the stable selected rarity color. Unknown rarity stays neutral white.
-- **Pickaxe, consumables, damage, shield break, reload, victory/eliminated/downed/reboot.** Build, edit, jump, slide, sprint and interact come from keybind inference at low priority.
+- **Pickaxe, consumables, damage, shield break, reload, victory/eliminated/downed/reboot.** Jump, slide, sprint and interact come from keybind inference at low priority. Build and edit feedback is confined to the numpad overlay.
 - **Quickbar rarity:** keys 1-5 glow in each slot's rarity, at 78% brightness, and the selected key pulses at 92-100%. Unselected slots are learned from tile color (two matching scans). The selected slot comes from the stable selected-weapon rarity. Common and empty tiles read as unknown. Rarities are forgotten after 45 s without a visible quickbar.
 - **Spectating:** an explicit top-center English SPECTATING banner blocks local camera/movement/weapon/emote inputs from driving the spectated player's effects. HUD ammo, damage, rarity and hotbar readings continue. Entering/leaving spectator mode clears previous loadout/action comparisons. Live banner/layout validation is pending; changing spectated players can briefly retain prior slot memories until fresh scans arrive.
 - **Recovery:** status `sdk_output` includes `failures_total`, `recoveries_total`, `last_failure` and `last_success_at`. Failure history is separate from current results; a recovered session does not erase the reason for its earlier failure.
@@ -49,4 +49,6 @@ No game memory reads, injection, binary edits or gameplay automation. Do not edi
 See `README.md` and `CHANGELOG.md` in the project for history, verification receipts and integration research.
 See `references/upstream-review.md` for pinned research from TintaView, OpenRazer and Polychromatic and the Windows/Linux boundary.
 
-Build design reference: [numpad shape map](../../workshop/BUILD-KEYPAD-MAP.md) and [offline animation preview](../../workshop/build-keypad-map.html). These map wall, stair, floor and cone to the 17-key numpad, excluding media controls. They do not implement live piece, material or successful-placement detection.
+Build reference: [numpad shape map](../../workshop/BUILD-KEYPAD-MAP.md) and [offline animation preview](../../workshop/build-keypad-map.html). Version 0.2.18 connects wall/stair/floor/cone bindings to the 17-key numpad and reads visible 3x3 / 2x2 edit grids after explicit CONFIRM/RESET context and two distinct matching frames. Removed and uncertain cells are dark. Placement shimmer requires a recent place input and a stable single-material resource decrease; it stays inside the saved shape even after changing pieces. A click alone is insufficient. Infinite-resource Creative, rotated pieces and arbitrary edited silhouettes outside the edit grid are unsupported. Spectator camera controls cannot establish piece or placement.
+
+`razer_get_gameplay` includes `build_pad` and `build_scan`: known piece, edit grid/cells, resource counts, pending placements and placement evidence. Screen calibration is still false: synthetic checks do not validate live cell polarity, HUD layout, physical LEDs or timing. Material colors remain provisional. Keep screen/audio in RAM; no recordings are needed for calibration.

@@ -240,7 +240,8 @@ def razer_get_gameplay() -> dict:
     return {'fresh':state['fresh'],'controller_version':state.get('controller_version'),
             'foreground_fortnite':state.get('foreground_fortnite'),'mode':state.get('mode'),
             'observer':state.get('observer'),'gameplay':state['gameplay'],
-            'lighting':state.get('lighting'),
+            'lighting':state.get('lighting'),'build_pad':state.get('build_pad'),
+            'build_scan':{'resources':diagnostics.get('resources'),'edit_scan':diagnostics.get('edit_scan')},
             'slot_scan':diagnostics.get('slot_scan'),'keybinds':state.get('keybinds'),
             'physical_verified':False}
 
