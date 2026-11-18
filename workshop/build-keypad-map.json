@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "status": "runtime 0.2.18; offline tests passed; live screen and hardware calibration pending",
+  "status": "runtime 0.2.19; offline tests passed; live screen and hardware calibration pending",
   "keyboard": "Razer Huntsman Elite (installed SDK metadata)",
   "layout": "ANSI numpad; confirm physical legends if different",
   "canvas": "17-key numpad; media controls illustrated but excluded from build overlay",
@@ -423,7 +423,7 @@
   },
   "animation": {
     "blueprint": "Screen-sampled whitish-blue outline (#A7B4D1) with a dim interior on the selected numpad silhouette",
-    "placing": "0.95 second bottom-to-top material fill with brief warm-white glints confined to the shape",
+    "placing": "0.95 second saved-mask material animation: staggered wood planks, stacked brick courses, diagonal metal sweep and softening glints",
     "finished": "After 0.95 seconds return to the current held blue silhouette; saved placement mask does not move when the piece changes",
     "evidence": "Recent place input plus stable single-material resource deduction; click alone is insufficient. Live calibration and infinite-resource Creative support pending."
   },

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.19
+
+- Confirm edit cells independently. Changing or obscuring one cell darkens that cell immediately without blanking the other confirmed cells. Relighting still requires two distinct fresh agreeing captures; changing grid, losing edit context or low confidence resets the votes. MCP diagnostics include per-cell votes.
+- Give wood staggered plank motion, brick stacked courses and metal a diagonal sweep. Glints soften near the end, and all animation stays inside the saved placement mask. These are design timings pending live comparison.
+- Add an SDK-free interactive preview exported from the actual Python renderer, with shape/material selection, animation scrubbing and editable 2x2/3x3 masks.
+- All 140 offline tests pass. Live edit polarity, HUD coverage, material colors, construction timing and physical output still need calibration.
+
 ## 0.2.18
 
 - Connected the four build-piece bindings to distinct whitish-blue numpad silhouettes. Other numpad keys are dark while showing a build; the main hotbar row and mouse/bungee rarity layouts continue.

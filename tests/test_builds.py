@@ -100,10 +100,85 @@ class BuildPadTests(unittest.TestCase):
         self.assertEqual(pad.overlay(.7)[KEYS['NUMPAD7']],(0,0,0))
         # A repeated frame with a new sequence cannot become a second vote.
         pad.tick(.8,hud(4,.7,edit_mode=True,edit_grid=3,edit_cells=changed,edit_confidence=.9),enabled=True)
-        self.assertEqual(pad.grid,0)
+        self.assertEqual(pad.grid,3)
+        self.assertEqual(pad.overlay(.8)[KEYS['NUMPAD9']],BLUE)
+        self.assertEqual(pad.cell_votes[0],1)
         pad.tick(1.05,hud(5,1.05,edit_mode=True,edit_grid=3,edit_cells=changed,edit_confidence=.9),enabled=True)
         self.assertEqual(pad.grid,3)
         self.assertEqual(pad.overlay(1.05)[KEYS['NUMPAD7']],(0,0,0))
+
+    def test_one_changed_cell_preserves_the_other_confirmed_cells(self):
+        pad = BuildPad()
+        def scan(seq,at,cells,grid=3,confidence=.9):
+            pad.tick(at,hud(seq,at,edit_mode=True,edit_grid=grid,edit_cells=cells,
+                            edit_confidence=confidence),enabled=True)
+        scan(1,0,(True,)*9)
+        scan(2,.35,(True,)*9)
+        scan(3,.7,(False,)+(True,)*8)
+        self.assertEqual(pad.overlay(.7)[KEYS['NUMPAD7']],(0,0,0))
+        self.assertEqual(sum(any(rgb) for rgb in pad.overlay(.7).values()),8)
+        scan(4,1.05,(False,)+(True,)*8)
+        self.assertIs(pad.cells[0],False)
+        scan(5,1.4,(True,)*9)
+        self.assertEqual(sum(any(rgb) for rgb in pad.overlay(1.4).values()),8)
+        scan(6,1.75,(True,)*9)
+        self.assertEqual(sum(any(rgb) for rgb in pad.overlay(1.75).values()),9)
+
+    def test_occluded_cell_needs_two_fresh_frames_to_relight(self):
+        pad = BuildPad()
+        for seq,at,cells in ((1,0,(True,)*4),(2,.35,(True,)*4),
+                             (3,.7,(None,True,True,True)),(4,1.05,(True,)*4)):
+            pad.tick(at,hud(seq,at,edit_mode=True,edit_grid=2,edit_cells=cells,
+                            edit_confidence=.9),enabled=True)
+        self.assertEqual(pad.overlay(1.05)[KEYS['NUMPAD7']],(0,0,0))
+        self.assertEqual(pad.overlay(1.05)[KEYS['NUMPAD3']],BLUE)
+        pad.tick(1.4,hud(5,1.4,edit_mode=True,edit_grid=2,edit_cells=(True,)*4,
+                          edit_confidence=.9),enabled=True)
+        self.assertEqual(pad.overlay(1.4)[KEYS['NUMPAD7']],BLUE)
+
+    def test_edit_context_grid_change_and_low_confidence_reset_cell_history(self):
+        for reset in (dict(edit_mode=False),
+                      dict(edit_mode=True,edit_grid=2,edit_cells=(True,)*4,edit_confidence=.9),
+                      dict(edit_mode=True,edit_grid=3,edit_cells=(True,)*9,edit_confidence=.5)):
+            pad = BuildPad()
+            for seq,at in ((1,0),(2,.35)):
+                pad.tick(at,hud(seq,at,edit_mode=True,edit_grid=3,edit_cells=(True,)*9,
+                                edit_confidence=.9),enabled=True)
+            pad.tick(.7,hud(3,.7,**reset),enabled=True)
+            pad.tick(1.05,hud(4,1.05,edit_mode=True,edit_grid=3,edit_cells=(True,)*9,
+                              edit_confidence=.9),enabled=True)
+            self.assertFalse(any(any(rgb) for rgb in pad.overlay(1.05).values()))
+
+    def test_material_motion_is_distinct_and_confined_for_every_shape(self):
+        from builds import MATERIALS,PLACEMENT_SECONDS
+        for piece in SHAPES:
+            signatures=[]
+            for material,base in MATERIALS.items():
+                pad=BuildPad()
+                pad.active=True
+                pad.piece=piece
+                pad.placed=dict(at=0,piece=piece,keys=shape_keys(piece),material=material)
+                signature=[]
+                for frame in range(29):
+                    now=frame*PLACEMENT_SECONDS/30
+                    pixels=pad.overlay(now)
+                    self.assertEqual({k for k,v in pixels.items() if any(v)},
+                                     {KEYS[k] for k in shape_keys(piece)})
+                    self.assertTrue(all(0 <= c <= 255 for rgb in pixels.values() for c in rgb))
+                    # Compare the fill pattern, not just the material hue.
+                    signature.append(tuple(k for k,v in pixels.items()
+                                           if any(v) and v != tuple(round(c*.35) for c in BLUE)))
+                signatures.append(tuple(signature))
+                self.assertTrue(all(rgb==(0,0,0) for rgb in pad.overlay(.3,0).values()))
+                self.assertEqual(pad.overlay(PLACEMENT_SECONDS),
+                                 self.held_pixels(piece,PLACEMENT_SECONDS))
+            self.assertEqual(len(set(signatures)),3)
+
+    def held_pixels(self,piece,now):
+        pad=BuildPad()
+        pad.active=True
+        pad.piece=piece
+        return pad.overlay(now)
 
     def test_floor_quadrants_and_unknown_cells_stay_dark(self):
         pad = BuildPad()

@@ -1,6 +1,6 @@
 # Fortnite Chroma Lighting
 
-Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.18** combines held weapon rarity colors, hotbar keys, mouse neighbors, a Mouse Bungee V3 Chroma ring, consumables and audio-reactive emotes.
+Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.19** combines held weapon rarity colors, hotbar keys, mouse neighbors, a Mouse Bungee V3 Chroma ring, consumables and audio-reactive emotes.
 
 ## Install
 
@@ -75,7 +75,7 @@ Setup generates local .mcp.json and mcp.json using your installation path. Regis
 
 The package command writes a curated versioned ZIP beside the project and verifies every file hash. It excludes local state, logs, commands, captures, backups, generated MCP paths and environments. Upstream research headers retain their original license and provenance under research/official-wrapper.
 
-The 0.2.18 suite passes **136 tests**, including the 42 weapon/rarity combinations, Mythic persistence, mouse bands, bungee front arc, native SDK buffer size, recovery history, device-map validation and spectator input isolation. The owner confirmed the live selected-slot glow and held-rarity scheme change on their setup. All effects on all hardware have not been physically validated. A friend's clean-machine setup has not yet been exercised.
+The 0.2.19 suite passes **140 tests**, including the 42 weapon/rarity combinations, Mythic persistence, mouse bands, bungee front arc, native SDK buffer size, recovery history, device-map validation and spectator input isolation. The owner confirmed the live selected-slot glow and held-rarity scheme change on their setup. All effects on all hardware have not been physically validated. A friend's clean-machine setup has not yet been exercised.
 
 Implementation research from TintaView, OpenRazer and Polychromatic is documented with pinned revisions in [upstream review](skills/fortnite-chroma/references/upstream-review.md). This Windows controller continues to use the native Razer SDK; the Linux driver and frontend are reference material.
 
@@ -83,6 +83,8 @@ See [CHANGELOG.md](CHANGELOG.md), [the effect gallery](workshop/preview.html), a
 
 Screen color references and the numpad build/edit implementation are in [the color review](workshop/COLOR-REVIEW.md) and [the keypad map](workshop/BUILD-KEYPAD-MAP.md). Wall, stair, floor and cone previews use the sampled whitish blue. The rest of the numpad goes dark to reveal the silhouette; the main number-row hotbar, mouse and bungee keep their rarity lighting.
 
-Wall edits map the visible 3-by-3 cells to numpad 7/8/9, 4/5/6, 1/2/3. Floor edits use four key groups around the center. Two distinct matching captured frames are required; removed or uncertain cells remain dark. Placement shimmer saves the shape at the placement input, then waits for a stable wood, brick or metal count decrease. A later piece switch cannot move that shimmer to another shape.
+Wall edits map the visible 3-by-3 cells to numpad 7/8/9, 4/5/6, 1/2/3. Floor edits use four key groups around the center. Each cell needs two distinct fresh agreeing captures to light. Changing or obscuring one cell darkens that cell immediately while the other confirmed cells stay lit. Placement shimmer saves the shape at the placement input, then waits for a stable wood, brick or metal count decrease. A later piece switch cannot move that shimmer to another shape. Wood fills in staggered planks, brick rises in courses, and metal sweeps diagonally, with glints that soften toward the end.
 
-The new build/edit path passes offline synthetic-image and state-transition checks. Live calibration is pending for cell polarity, OCR layout, orientation and construction timing. Material colors are provisional. Rotated builds and arbitrary edited silhouettes outside the visible edit grid are not recognized. Infinite-resource Creative placement cannot be confirmed through resource deduction and therefore does not shimmer. Unsupported or ambiguous views remain unknown.
+Open [the renderer preview](workshop/build-renderer-preview.html) to choose a shape, scrub each material animation and toggle individual edit cells without starting Fortnite or Razer. Regenerate it with `python tools/export_build_preview.py`; its frames come directly from the runtime renderer.
+
+The build/edit path passes offline synthetic-image and state-transition checks. Live calibration is pending for cell polarity, OCR layout, orientation and construction timing. Material colors are provisional. Rotated builds and arbitrary edited silhouettes outside the visible edit grid are not recognized. Infinite-resource Creative placement cannot be confirmed through resource deduction and therefore does not shimmer. Unsupported or ambiguous views remain unknown.

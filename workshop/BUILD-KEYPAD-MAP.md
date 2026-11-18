@@ -1,8 +1,8 @@
 # Numpad build-shape map
 
-Status: **implemented in controller 0.2.18; live screen and hardware calibration pending**. The runtime consumes this JSON map. The browser remains an offline art-direction preview.
+Status: **implemented in controller 0.2.19; live screen and hardware calibration pending**. The runtime consumes this JSON map. The runtime preview is exported from the actual Python renderer; the original map page remains an art-direction reference.
 
-Open [the interactive preview](build-keypad-map.html) to compare all four shapes, choose wood / brick / metal, replay the placement sparkle, and check the blue outline against different held-rarity backgrounds.
+Open [the renderer preview](build-renderer-preview.html) to compare all four shapes, scrub wood / brick / metal placement animations and toggle individual 2x2 / 3x3 edit cells. Regenerate it with `python tools/export_build_preview.py`. The [original map preview](build-keypad-map.html) retains the side-by-side art references and rarity backgrounds.
 
 ## Physical canvas
 
@@ -76,9 +76,9 @@ Read-only Fortnite settings supply the wall, floor, stair and cone bindings. Fre
 
 Wall editing uses the nine keys 7/8/9, 4/5/6, 1/2/3 in screen row order. Floor editing uses top-left 7/8/4, top-right 9/+/6, bottom-left 1/0/2 and bottom-right 3/./Enter. The center 5 stays dark as a divider for this four-cell view. Each physical key has one LED, so tall Enter/+ cannot be divided.
 
-The screen reader requires explicit English CONFIRM and RESET context, a perspective-correctable grid, and two distinct matching captured frames. Blue cells are provisionally treated as retained; neutral gray cells are treated as removed. Unknown/occluded cells stay dark. That polarity and actual HUD coverage still need live validation. Rotated builds and arbitrary edited silhouettes after leaving the grid are not recognized.
+The screen reader requires explicit English CONFIRM and RESET context, a perspective-correctable grid, and per-cell confirmation from two distinct fresh agreeing captures. A changing or occluded cell goes dark immediately while other confirmed cells remain lit. Grid/context changes or low confidence reset confirmation. Blue cells are provisionally treated as retained; neutral gray cells are treated as removed. Unknown/occluded cells stay dark. That polarity and actual HUD coverage still need live validation. Rotated builds and arbitrary edited silhouettes after leaving the grid are not recognized.
 
-A placement candidate saves the current silhouette at the input. Two fresh matching resource readings must show a deduction of 10 through 50 in exactly one material, within 1.8 seconds of a same-shape candidate. Only that saved shape receives the material fill and glints. A blocked click, resource change without a placement input, conflicting pieces or missing counts cannot authorize shimmer. Continuous rapid placements can remain unconfirmed; infinite-resource Creative cannot use this deduction detector. Material colors and the 0.95-second animation still need live comparison.
+A placement candidate saves the current silhouette at the input. Two fresh matching resource readings must show a deduction of 10 through 50 in exactly one material, within 1.8 seconds of a same-shape candidate. Only that saved shape receives the material fill and glints. Wood erects staggered planks, brick rises in courses and metal sweeps diagonally; highlights soften toward the end. A blocked click, resource change without a placement input, conflicting pieces or missing counts cannot authorize shimmer. Continuous rapid placements can remain unconfirmed; infinite-resource Creative cannot use this deduction detector. Material colors and the 0.95-second animation still need live comparison.
 
 Focus loss, stale HUD, menus, disabled automation and blocked input reset the build state. Visible edit grids can be mirrored while spectating, but spectator placement/held-piece detection is not implemented. MCP gameplay diagnostics expose build state and scan evidence with screen_calibrated=false. The browser page itself does not write to the game, SDK, Synapse or controller.
 

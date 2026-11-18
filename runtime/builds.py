@@ -1,6 +1,5 @@
 """Numpad-only build previews, edit masks and evidence-gated placement shimmer."""
 import json
-import math
 from pathlib import Path
 
 MAP = json.loads((Path(__file__).resolve().parents[1]/'workshop/build-keypad-map.json').read_text())
@@ -8,6 +7,7 @@ KEYS = {k['id']:(k['sdk_row'],k['sdk_column']) for k in MAP['keys']}
 SHAPES = {s['id']:s for s in MAP['shapes']}
 BLUE = tuple(bytes.fromhex(MAP['blueprint'][1:]))
 MATERIALS = {k:tuple(bytes.fromhex(v[1:])) for k,v in MAP['materials'].items()}
+PLACEMENT_SECONDS = .95
 EDIT_GROUPS = {
     3: tuple((f'NUMPAD{k}',) for k in (7,8,9,4,5,6,1,2,3)),
     2: (('NUMPAD7','NUMPAD8','NUMPAD4'), ('NUMPAD9','NUMPAD_ADD','NUMPAD6'),
@@ -35,6 +35,7 @@ class BuildPad:
         self.grid = 0
         self.edit_vote = None
         self.edit_votes = 0
+        self.cell_votes = ()
         self.resource_vote = None
         self.resource_votes = 0
         self.resources = ()
@@ -84,12 +85,7 @@ class BuildPad:
         if hud.sequence != self.last_sequence and hud.observed > self.last_observed:
             self.last_sequence, self.last_observed = hud.sequence, hud.observed
             self.editing = hud.edit_mode
-            valid = (hud.edit_grid in EDIT_GROUPS and len(hud.edit_cells) == hud.edit_grid**2
-                     and hud.edit_confidence >= .70)
-            vote = (hud.edit_grid,tuple(hud.edit_cells)) if hud.edit_mode and valid else None
-            self.edit_votes = self.edit_votes+1 if vote == self.edit_vote and vote else (1 if vote else 0)
-            self.edit_vote = vote
-            self.grid, self.cells = vote if vote and self.edit_votes >= 2 else (0,())
+            self.observe_edit(hud)
             if hud.edit_mode:
                 self.edit_wait = 0.
                 self.pending.clear()
@@ -103,10 +99,35 @@ class BuildPad:
             self.pending.append((now,self.piece,shape_keys(self.piece)))
             self.last_place_input = now
         self.pending = [p for p in self.pending if now-p[0] < 2.5]
-        if self.placed and now-self.placed['at'] >= .95:
+        if self.placed and now-self.placed['at'] >= PLACEMENT_SECONDS:
             self.placed = None
         self.evidence = ('resource decrease + place input' if self.placed else
                          'held piece from local build binding' if self.active else 'no known held build')
+
+    def observe_edit(self, hud):
+        """Confirm each cell independently; changed/occluded cells go dark now.
+
+        One uncertain cell must not erase the other eight confirmed cells.
+        Call only once per distinct, increasing capture timestamp.
+        """
+        valid = (hud.edit_mode and hud.edit_grid in EDIT_GROUPS
+                 and len(hud.edit_cells) == hud.edit_grid**2
+                 and hud.edit_confidence >= .70
+                 and all(v is None or type(v) is bool for v in hud.edit_cells))
+        vote = (hud.edit_grid,tuple(hud.edit_cells)) if valid else None
+        previous = self.edit_vote
+        self.edit_votes = self.edit_votes+1 if vote and vote == previous else (1 if vote else 0)
+        self.edit_vote = vote
+        if vote is None:
+            self.grid, self.cells, self.cell_votes = 0,(),()
+            return
+        same_grid = previous is not None and previous[0] == vote[0]
+        prior = self.cell_votes if same_grid else (0,)*len(vote[1])
+        self.cell_votes = tuple(0 if value is None else
+                                min(2,prior[i]+1) if same_grid and value is previous[1][i] else 1
+                                for i,value in enumerate(vote[1]))
+        cells = tuple(value if count >= 2 else None for value,count in zip(vote[1],self.cell_votes))
+        self.grid, self.cells = (vote[0],cells) if any(v is not None for v in cells) else (0,())
 
     def observe_resources(self, counts, observed, now):
         if len(counts) != 3 or any(type(v) is not int or not 0 <= v <= 999 for v in counts):
@@ -151,20 +172,31 @@ class BuildPad:
             return out
         if self.placed:
             elapsed = max(0,now-self.placed['at'])
-            if elapsed < .95:
+            if elapsed < PLACEMENT_SECONDS:
                 material = MATERIALS[self.placed['material']]
-                progress = elapsed/.95
+                progress = elapsed/PLACEMENT_SECONDS
                 for key in self.placed['keys']:
                     row,col = KEYS[key]
                     height = (5-row)/4
-                    filled = progress >= height*.70
+                    x = (col-18)/3
+                    kind = self.placed['material']
+                    # Wood erects staggered planks; brick rises in courses;
+                    # metal sweeps diagonally. These are art timings, not
+                    # measurements of Fortnite's construction duration.
+                    threshold = (height*.56+x*.14 if kind == 'wood' else
+                                 height*.64+((row+col)%2)*.06 if kind == 'brick' else
+                                 height*.45+x*.25)
+                    filled = progress >= threshold
                     rgb = material if filled else BLUE
                     intensity = .72 if filled else .35
-                    # Stagger glints across only the saved placed silhouette.
-                    phase = (elapsed*7+row*.43+col*.17)%1
-                    if filled and phase < .16:
-                        rgb = tuple(round(c*.55+255*.45) for c in material)
-                        intensity = 1.
+                    phase = ((progress*3.5-height+x*.24)%1 if kind == 'wood' else
+                             (progress*4+row*.33+(col%2)*.12)%1 if kind == 'brick' else
+                             (progress*2.8-height*.7-x*.65)%1)
+                    # Glints soften at the end instead of blinking off at full white.
+                    glint = max(0,1-phase/.18)*min(1,(1-progress)*5) if filled else 0
+                    if glint:
+                        rgb = tuple(round(c*(1-.45*glint)+255*.45*glint) for c in material)
+                        intensity += .28*glint
                     out[(row,col)] = color(rgb,intensity*brightness)
                 return out
         shape = SHAPES.get(self.piece) if self.active else None
@@ -178,6 +210,7 @@ class BuildPad:
     def snapshot(self):
         return dict(piece=self.piece,active=self.active,editing=self.editing,
                     edit_grid=self.grid,edit_cells=self.cells,edit_votes=self.edit_votes,
+                    edit_cell_votes=self.cell_votes,
                     resources=self.resources,pending_places=len(self.pending),
                     placement=({k:v for k,v in self.placed.items() if k != 'keys'} if self.placed else None),
                     evidence=self.evidence,screen_calibrated=False)
