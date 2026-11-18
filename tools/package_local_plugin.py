@@ -15,7 +15,7 @@ ROOT_FILES = (
 )
 DIRECTORIES = ('runtime', 'tests', 'skills', 'tools', 'workshop', 'research/official-wrapper')
 SOURCE_SUFFIXES = {'.py', '.ps1', '.md', '.json', '.html', '.cpp', '.h'}
-EXCLUDED_NAMES = {'state.json', 'verification.json', 'package-verification.json'}
+EXCLUDED_NAMES = {'state.json', 'verification.json', 'package-verification.json', 'watchdog-state.json', 'autostart-pause.json'}
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()

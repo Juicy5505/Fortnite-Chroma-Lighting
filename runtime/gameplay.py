@@ -151,7 +151,7 @@ class Gameplay:
                     self.last_swing = now
                     self.building = False
                 elif hud.ammo > previous.ammo:
-                    self.trigger('reload',now,.7,35,'HUD magazine refilled')
+                    self.trigger('reload',now,EFFECT_SECONDS['reload'],35,'HUD magazine refilled',self.stable_rarity or 'unknown')
 
     def tick(self, now, foreground, automatic, hud, click=False, equip=False, switch=False,
              blocked=False, harvest='equipped', moves=frozenset(), moving=False, held=frozenset()):

@@ -28,6 +28,7 @@ def main():
     if process.create_time()!=born or process.cmdline()!=command:
         raise RuntimeError('Controller process changed; no process stopped.')
     process.terminate(); process.wait(5)
+    (ROOT/'autostart-pause.json').unlink(missing_ok=True)
     pythonw=Path(sys.executable).with_name('pythonw.exe')
     subprocess.Popen([str(pythonw),str(entry),'--start','--background'],cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW)
     for _ in range(80):

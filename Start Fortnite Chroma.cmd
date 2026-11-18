@@ -7,4 +7,5 @@ if not exist "%CHROMA_PY%" (
   pause
   exit /b 1
 )
+start "Fortnite Chroma Automatic" "%CHROMA_PY%" "%~dp0runtime\watchdog.py"
 start "Fortnite Chroma" "%CHROMA_PY%" "%~dp0runtime\controller.py" --start

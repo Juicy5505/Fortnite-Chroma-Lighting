@@ -23,3 +23,8 @@ NVIDIA Corporation/
 RESEARCH.md
 recovery_check.py
 refresh_connection.py
+
+watchdog-state.json
+watchdog-state.tmp
+autostart-pause.json
+autostart-pause.tmp

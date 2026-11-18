@@ -18,5 +18,7 @@ foreach ($name in @('.mcp.json','mcp.json')) {
     }
     [IO.File]::WriteAllText($destination, $json)
 }
-Write-Host 'Ready. Open Start Fortnite Chroma.cmd, then bring Fortnite to the foreground.'
-Write-Host 'Optional automatic startup: powershell -ExecutionPolicy Bypass -File tools\install_autostart.ps1'
+Write-Host 'Dependencies and local MCP configuration are ready.'
+& (Join-Path $PSScriptRoot 'install_autostart.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Automatic startup installation failed.' }
+Write-Host 'Automatic startup installed. Fortnite lighting starts whenever the game runs.'

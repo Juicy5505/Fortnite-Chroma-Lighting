@@ -17,6 +17,7 @@ import keybinds
 from hud import Observer
 from output import LightingOutput
 from audio import Audio
+from lifecycle import GamePresence, pause_for_session, paused, resume
 
 ROOT = Path(os.environ.get('FORTNITE_CHROMA_HOME', str(Path(__file__).resolve().parents[1])))
 STATE = ROOT / 'state.json'
@@ -78,7 +79,10 @@ class App:
         self.until = 0.
         self.manual_pending = False
         self.manual_storm = False
-        self.output = '--start' in sys.argv
+        self.presence = GamePresence()
+        self.game_sessions = self.presence.sessions()
+        self.autostart = '--start' in sys.argv
+        self.output = self.autostart and not paused(ROOT, self.game_sessions)
         self.allow_preview = tk.BooleanVar(value=False)
         self.automatic = tk.BooleanVar(value=True)
         self.brightness = tk.DoubleVar(value=1.0)
@@ -149,9 +153,11 @@ class App:
         duration = EFFECTS[mode].duration
         self.until = self.started + duration if self.manual_mode and duration and not self.manual_pending else 0.
     def start(self):
+        resume(ROOT)
         self.output = True
-        self.status.set('Output armed; waiting for Fortnite or the test checkbox.')
+        self.status.set('Output armed; waiting for Fortnite to start or the test checkbox.')
     def stop(self):
+        pause_for_session(ROOT, self.game_sessions)
         self.output = False
         self.lighting.update(False)
         self.status.set('Releasing lighting to Razer.')
@@ -172,6 +178,10 @@ class App:
     def _tick(self):
         now = time.monotonic()
         foreground = in_fortnite()
+        sessions = self.presence.sessions(now)
+        if sessions and sessions != self.game_sessions and self.autostart:
+            self.start()
+        self.game_sessions = sessions
         chord = U.GetAsyncKeyState(0x11)&0x8000 and U.GetAsyncKeyState(0x12)&0x8000
         pressed = {n for n in (0,1,2,3,4,5,6) if self.allow_preview.get() and chord and U.GetAsyncKeyState(ord(str(n)))&0x8000}
         for n in pressed-self.last_keys:
@@ -278,11 +288,10 @@ class App:
         for r in range(6):
             for c in range(22):
                 self.canvas.itemconfig(self.keys[r][c],fill='#%02x%02x%02x'%pixels[r][c])
-        # Once armed in Fortnite, keep the base scene animated across Alt-Tab.
-        # Gameplay.tick still clears inferred actions when the game loses focus.
-        # Stop/close explicitly releases ownership to Studio.
-        stream = foreground or self.allow_preview.get() or output_state['initialized']
-        self.lighting.update(self.output, pixels if stream else None, overrides if stream else None)
+        # Process presence activates the scheme even during loading or Alt-Tab.
+        # HUD and input inference remain foreground-only. Closing the game releases Studio.
+        stream = bool(sessions) or self.allow_preview.get()
+        self.lighting.update(self.output and stream, pixels if stream else None, overrides if stream else None)
         phase = output_state['phase']
         if output_state['error']:
             self.status.set('Chroma connection retry: ' + output_state['error'])
@@ -299,16 +308,17 @@ class App:
         elif phase == 'starting':
             self.status.set('Connecting to Razer Chroma; controls remain available.')
         elif phase == 'off':
-            self.status.set('Output off; lighting released to Razer.')
+            self.status.set('Waiting for Fortnite to start.' if self.output else 'Output off; lighting released to Razer.')
         else:
             self.status.set('Output armed; waiting for Fortnite or the test checkbox.')
         self.active_label.set(f'Effect: {self.mode.upper()}  •  Output: {"armed" if self.output else "off"}')
         self.detail.set(self.observer.status+'\n'+self.audio.status)
         if now-self.last_save>1:
             self.last_save=now
-            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.20','keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
+            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.21','keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
             tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2)); tmp.replace(STATE)
     def close(self):
+        pause_for_session(ROOT, self.game_sessions)
         self.output=False
         self.lighting.close()
         self.audio.stop_event.set(); self.observer.stop_event.set()

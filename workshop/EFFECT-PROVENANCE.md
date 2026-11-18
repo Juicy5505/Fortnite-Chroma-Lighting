@@ -24,3 +24,10 @@ No verified source for Epic's original Fortnite Chroma implementation was recove
 ## Verification boundaries
 
 Renderer tests cover RGB bounds, all six SDK geometries, center symmetry/expansion, fire rarity colors, flowing completed fills, distinct consumable palettes, mid-duration ripple visibility and audio response. Live changing frame counts and SDK success establish delivery only. Full-match event coverage and individual LEDs, particularly the bungee, require separate physical acceptance.
+
+
+## Combat motion 0.2.21
+
+Original procedural additions in runtime/effects.py: reload completion uses a rising magazine sweep in the stable held rarity (neutral when unknown); shield break uses moving cyan shards; elimination uses a gold comet and fading tail. No upstream asset or animation was copied. Detection still relies on the same HUD cues. Magazine refill means observed refill completion, not a reload-start event.
+
+The current gallery has 46 renderer effects and 14 additional fire/reload rarity variants, for 60 entries. Renderer tests verify colors, spatial motion, duration and generated-frame payloads. The latest physical check still showed Studio lighting; accepted SDK frames do not establish LED acceptance.

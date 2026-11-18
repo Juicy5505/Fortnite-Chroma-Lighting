@@ -33,13 +33,13 @@ EFFECTS = {
     'pistol': Effect('Pistol - amber pop', .09, 'burst', .2),
     'sniper': Effect('Sniper - violet tracer', .73, 'sweep', .6),
     'explosive': Effect('Explosive - orange shockwave', .045, 'ripple', 1),
-    'reload': Effect('Reload - gold progress', .12, 'fill', 2.5),
+    'reload': Effect('Reload complete - rarity magazine sweep', .12, 'magazine', .7),
     'damage': Effect('Health damage - red flash', 0, 'burst', .55),
     'shield_hit': Effect('Shield damage - blue ripple', .59, 'ripple', .5),
-    'shield_break': Effect('Shield break - cyan white burst', .50, 'burst', 1),
+    'shield_break': Effect('Shield break - falling cyan shards', .50, 'shatter', 1),
     'downed': Effect('Downed - red warning', 0, 'storm'),
     'eliminated': Effect('Eliminated - red fade', 0, 'fade', 3),
-    'elimination': Effect('Elimination - gold ripple', .13, 'ripple', 2),
+    'elimination': Effect('Elimination - gold comet', .13, 'comet', 2),
     'victory': Effect('Victory Royale - gold rainbow celebration', .13, 'victory', 12),
     'build': Effect('Build - blue grid', .58, 'grid', .7),
     'edit': Effect('Edit - cyan grid', .48, 'grid', .7),
@@ -155,6 +155,41 @@ def frame(mode, elapsed, bands=None, brightness=.65, rarity=None, *, dj_backgrou
                 crest=edge*treble*max(0.,math.sin(c*2.3+r*1.7-phase*50))**10
                 value=min(1.,value+.1*crest)
                 sat=max(.45,.95-.4*bloom-.25*crest)
+            elif p=='magazine':
+                # The HUD reports refill completion, never reload start or capacity.
+                # A short upward cartridge sweep ends with a central latch pulse.
+                progress=min(1.,t/effect.duration)
+                rising=(1-progress/.72)*7-1
+                stripe=.4+.6*(c%3==1)
+                lift=max(0.,1-abs(r-rising)/1.25)*stripe
+                latch=max(0.,1-abs(progress-.76)/.24)*max(0.,1-abs(c-10.5)/11)
+                value=.025+max(.9*lift,.85*latch)*max(0.,1-progress)**.35
+                if rarity is not None:
+                    hue=RARITY_HUES.get(rarity,0.)
+                    sat=.95 if rarity in RARITY_HUES and rarity!='common' else 0.
+            elif p=='shatter':
+                # A pale central fracture separates into falling cyan fragments.
+                progress=min(1.,t/effect.duration)
+                distance=abs(c-10.5)*.52
+                crack=max(0.,1-abs(distance-progress*7)/1.1)
+                lane=(c*7)%5
+                falling=((lane+progress*(3+lane*.6))%9)-1.5
+                shard=max(0.,1-abs(r-falling)/.85)*(.35+.65*(c%3!=0))
+                value=.025+max(.92*crack,.7*shard*min(1.,progress*5))*(1-progress)**.65
+                hue=.51+.045*progress
+                sat=.18+.65*progress
+            elif p=='comet':
+                # One gold head crosses the board, with a curved sparkling wake.
+                progress=min(1.,t/effect.duration)
+                head=-2+29*progress
+                behind=head-c
+                path=2.5+1.2*math.sin(c*.24)
+                ribbon=max(0.,1-abs(r-path)/1.6)
+                tail=max(0.,1-behind/9) if 0<=behind<=9 else 0.
+                core=max(0.,1-math.hypot((c-head)*.65,r-path)/1.7)
+                sparkle=max(0.,math.sin(c*2.3+r*1.7-t*9))**14
+                value=.025+max(.98*core,tail*ribbon*(.5+.45*sparkle))*(1-progress**3)
+                sat=.83-.55*core
             elif p=='center_burst':
                 distance=math.hypot((c-10.5)*.55,r-2.5)
                 ring=max(0,1-abs(distance-t*(8/effect.duration))/1.2)
@@ -177,12 +212,6 @@ def frame(mode, elapsed, bands=None, brightness=.65, rarity=None, *, dj_backgrou
                 if mode=='shield_hit':
                     hue=.55+.06*progress
                     sat=.6+.35*progress
-                elif mode=='shield_break':
-                    sat=.1+.8*progress
-                elif mode=='elimination':
-                    sparkle=max(0.,math.sin(c*2.3+r*1.7-t*9))**14
-                    value=max(value,.6*sparkle*decay)
-                    sat=.85
                 elif mode=='shotgun':
                     # Pellet spread: scattered sparks across the board, not one ring.
                     pellet=max(0.,math.sin(c*3.1+r*2.3)*math.sin(c*1.7-r*3.9))**6

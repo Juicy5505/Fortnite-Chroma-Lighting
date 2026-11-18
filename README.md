@@ -1,21 +1,21 @@
 # Fortnite Chroma Lighting
 
-Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.20** combines held weapon rarity colors, hotbar keys, mouse neighbors, a Mouse Bungee V3 Chroma ring, consumables and audio-reactive emotes.
+Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.21** combines held weapon rarity colors, hotbar keys, mouse neighbors, a Mouse Bungee V3 Chroma ring, consumables and audio-reactive emotes.
 
 ## Install
 
 1. Install **64-bit Python 3.14** with the Windows Python launcher and Razer Synapse / Chroma with its SDK components enabled.
-2. Download or clone this project into a permanent folder. Run **Setup Fortnite Chroma.cmd**. It creates a local Python environment and downloads the dependencies.
-3. Run **Start Fortnite Chroma.cmd**, then bring Fortnite to the foreground. Automatic detection needs a readable English match HUD.
+2. Download or clone this project into a permanent folder. Run **Setup Fortnite Chroma.cmd**. It creates a local Python environment, downloads the dependencies and installs and starts the automatic background watcher.
+3. Open Fortnite. The watcher launches the renderer when the Fortnite game process appears, including during loading and Alt-Tab. Use **Start Fortnite Chroma.cmd** to open the controls. Gameplay inference needs a readable English match HUD in the foreground.
 4. In Razer Chroma Apps, enable the main switch and this controller's pythonw.exe entry. Give it priority over competing lighting apps. Disable the built-in Fortnite integration if it overrides the custom renderer.
 
-For optional automatic start at Windows sign-in, run:
+Setup installs automatic start at Windows sign-in. To reinstall or repair it, run:
 
 ~~~powershell
 powershell -ExecutionPolicy Bypass -File tools/install_autostart.ps1
 ~~~
 
-Remove **Fortnite Chroma Automatic** from your Windows Startup folder to disable automatic start. **Stop / release Razer**, or closing the controller, returns lighting to Synapse. Reopening the launcher displays the existing controller; a mutex prevents a duplicate renderer.
+The per-user **Fortnite Chroma Automatic** Startup shortcut runs a hidden watcher. It recovers a closed or crashed renderer while Fortnite is running, without terminating a hung process. **Stop / release Razer**, or closing the controller, returns lighting to Synapse and pauses automatic output for that game instance. The next Fortnite launch resumes automatically; **Start** resumes sooner. Output releases when Fortnite exits. Reopening the launcher displays the existing controller; mutexes prevent duplicate watchers and renderers. To disable automatic launch, remove the shortcut from your Windows Startup folder and end only this project's watchdog process.
 
 ## Rarity layout
 
@@ -38,7 +38,7 @@ Uncommon is green, Rare blue, Epic purple, Legendary orange, Mythic golden yello
 
 ## Effects and detection
 
-The catalog has **46 renderer effects**. Six weapon classes across seven rarities give **42 class/rarity combinations**. Automatic coverage includes weapon fire, pickaxe swings, supported healing/shield items, damage, shield break, storm, emote DJ and recognized result cues. Build-piece silhouettes use local piece bindings; edit masks use visible grid cells, and material shimmer requires a resource decrease after a placement input. Movement uses local keybind inference.
+The catalog has **46 renderer effects**. Six weapon classes across seven rarities give **42 class/rarity combinations**. Automatic coverage includes weapon fire, pickaxe swings, supported healing/shield items, damage, shield break, storm, emote DJ and recognized result cues. Reload completion now sends a rising magazine sweep in the held rarity, shield break scatters moving cyan shards, and elimination sends a gold comet across the keyboard. Reload detection reports an observed magazine refill, not the start of a reload. Build-piece silhouettes use local piece bindings; edit masks use visible grid cells, and material shimmer requires a resource decrease after a placement input. Movement uses local keybind inference.
 
 Detection uses visible English HUD pixels and ordinary local input. Keybinds are read from Fortnite settings. This is inference rather than a native game event feed. Capture was calibrated at 1920×1080; rarity tests also cover scaled 1440p tiles. Other resolutions, HUD scales, languages and modes need validation. A catalog entry does not guarantee automatic detection of every corresponding mechanic.
 
@@ -50,7 +50,9 @@ Emote DJ uses playback audio loopback, never the microphone. Its fractional equa
 
 The native Razer SDK receives keyboard, mouse, mousepad, headset, keypad and Chroma Link frames. Bungee output uses the generic accessory matrix discovered from Razer's installed definition. Connected families and physical zones vary; devices without individually addressable zones cannot reproduce every region.
 
-If Studio lighting persists, check Chroma Apps, controller output, Fortnite focus and app priority. SDK success proves software acceptance; looking at the hardware confirms its visible layout.
+If Studio lighting persists, check the Chroma Apps main switch, the enabled **Fortnite Chroma Custom Lighting** pythonw.exe entry, controller output and app priority. Fortnite focus gates HUD inference, not renderer activation. SDK success proves software acceptance; looking at the hardware confirms its visible layout. A registry readback does not prove that the running Razer service refreshed.
+
+On the owner's latest 0.2.21 check, Studio lighting still persisted despite accepted frames and enabled app priority. A Windows restart is pending as a service-refresh check. This release does not claim that the physical activation problem is resolved.
 
 For a safe background restart:
 
@@ -75,7 +77,7 @@ Setup generates local .mcp.json and mcp.json using your installation path. Regis
 
 The package command writes a curated versioned ZIP beside the project and verifies every file hash. It excludes local state, logs, commands, captures, backups, generated MCP paths and environments. Upstream research headers retain their original license and provenance under research/official-wrapper.
 
-The 0.2.20 suite passes **145 tests**, including the 42 weapon/rarity combinations, Mythic persistence, mouse bands, bungee front arc, native SDK buffer size, recovery history, device-map validation and spectator input isolation. The owner confirmed the live selected-slot glow and held-rarity scheme change on their setup. All effects on all hardware have not been physically validated. A friend's clean-machine setup has not yet been exercised.
+The 0.2.21 suite passes **153 tests**, including the 42 weapon/rarity combinations, Mythic persistence, mouse bands, bungee front arc, native SDK buffer size, recovery history, device-map validation and spectator input isolation. Live lifecycle verification confirmed that Stop releases the SDK and is respected by the watcher, and that removing the verified project controller lets the watcher relaunch a streaming renderer. Sign-in startup after a full reboot has not yet been exercised. The owner previously confirmed the selected-slot glow and held-rarity scheme change, but the latest session still shows Studio lighting. All effects on all hardware have not been physically validated. A friend's clean-machine setup has not yet been exercised.
 
 Implementation research from TintaView, OpenRazer and Polychromatic is documented with pinned revisions in [upstream review](skills/fortnite-chroma/references/upstream-review.md). This Windows controller continues to use the native Razer SDK; the Linux driver and frontend are reference material.
 

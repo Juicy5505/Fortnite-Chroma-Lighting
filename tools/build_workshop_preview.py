@@ -21,7 +21,7 @@ AUTOMATIC = {
     'harvest': 'Middle mouse equip or visible pickaxe, then left click. Held swing cadence is estimated; no hit telemetry.',
     'fire': 'Readable weapon/ammo and shot input or magazine decrease. Rarity requires two confident selected-slot readings.',
     'storm': 'Fresh, specific English in-storm warning. No continuous storm-membership feed.',
-    'dj': 'Visible stop-emote cue, then real playback audio FFT. Emotes without the cue are not identified.',
+    'dj': 'Emote keybind inference or visible stop-emote cue, then real system playback FFT; movement and gameplay inputs cancel.',
     'reload': 'Magazine count increases in the same selected slot; refill completion, not reload start.',
     'damage': 'Readable local health decrease aligned with a HUD bar.',
     'shield_hit': 'Readable local shield decrease aligned with a HUD bar.',
@@ -32,6 +32,12 @@ AUTOMATIC = {
     'elimination': 'Specific elimination notification after recognized match HUD.',
     'reboot': 'Specific reboot notification after recognized match HUD.',
 }
+for name in ('rifle', 'shotgun', 'smg', 'pistol', 'sniper', 'explosive'):
+    AUTOMATIC[name] = AUTOMATIC['fire']
+for name in ('jump', 'sprint', 'slide', 'interact'):
+    AUTOMATIC[name] = 'Local keybind inference during a fresh match HUD; not game telemetry.'
+for name in ('build', 'edit'):
+    AUTOMATIC[name] = 'Numpad overlay only during automatic play; this gallery shows the standalone catalog preview.'
 for name in ('mini', 'big', 'slurp', 'splash', 'chug', 'bandage', 'medkit', 'medmist', 'food'):
     AUTOMATIC[name] = 'Selected consumable name plus held use input. Inferred use; cancels on release or item change.'
 
@@ -40,7 +46,7 @@ def build():
     OUT.mkdir(exist_ok=True)
     entries = []
     choices = [(name, None) for name in EFFECTS]
-    choices += [('fire', rarity) for rarity in RARITY_HUES]
+    choices += [(mode, rarity) for mode in ('fire', 'reload') for rarity in RARITY_HUES]
     for name, rarity in choices:
         effect = EFFECTS[name]
         duration = effect.duration or 4.
@@ -51,7 +57,8 @@ def build():
             # Preview-only synthetic audio; runtime uses local playback FFT.
             bands = [.08 + .85 * (.5 + .5 * math.sin(elapsed * 5 + col * .7)) ** 2
                      for col in range(22)]
-            pixels = frame(name, elapsed, bands, 1., rarity)
+            motion = {'phase': elapsed * .12, 'bass': bands[0], 'treble': bands[-1], 'pulse': max(0., math.sin(elapsed * 5))}
+            pixels = frame(name, elapsed, bands, 1., rarity, dj_motion=motion)
             raw.extend(channel for row in pixels for pixel in row for channel in pixel)
         entries.append({
             'id': name + (':' + rarity if rarity else ''), 'mode': name,
@@ -63,7 +70,7 @@ def build():
             'rgb': base64.b64encode(raw).decode('ascii'),
         })
     catalog = {
-        'name': 'Fortnite Chroma — local review bundle', 'controller_version': '0.2.9',
+        'name': 'Fortnite Chroma — local review bundle', 'controller_version': (ROOT / 'VERSION').read_text().strip(),
         'format': 'Local RGB preview data; not a native Razer import or official Workshop submission format',
         'effect_count': len(EFFECTS), 'preview_count': len(entries),
         'physical_verified': False, 'full_match_verified': False,

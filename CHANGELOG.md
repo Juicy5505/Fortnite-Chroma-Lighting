@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.21 — Automatic game activation and combat motion
+
+- Setup installs and immediately starts a hidden per-user watcher. It launches the renderer when Fortnite appears, including loading/background windows, and recovers a closed or crashed renderer without killing hung processes.
+- Stop and Close release the SDK and pause only the current game instance. Start or a new Fortnite process resumes output. Fortnite exit releases lighting. HUD and input inference remain foreground-only.
+- Added held-rarity magazine-refill sweeps, moving cyan shield shards and a gold elimination comet. Existing numpad edit/placement and mouse/bungee rarity layouts remain included.
+- Regenerated the actual-renderer gallery with 46 effects plus 14 fire/reload rarity variants (60 entries).
+- Validation: 153 tests passed; live Stop/release and watcher relaunch checks passed. Full reboot startup and clean-machine setup remain unverified. Latest physical result is still Studio lighting despite accepted SDK frames; the owner is restarting Windows to check Razer refresh.
+
 ## 0.2.20
 
 - Match a material deduction to inputs before its first captured lower count. A later click cannot claim an earlier resource drop, including when screen processing is delayed. Confirmation cannot renew old evidence.
