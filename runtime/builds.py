@@ -38,6 +38,7 @@ class BuildPad:
         self.cell_votes = ()
         self.resource_vote = None
         self.resource_votes = 0
+        self.resource_first_observed = None
         self.resources = ()
         self.pending = []
         self.placed = None
@@ -133,27 +134,40 @@ class BuildPad:
         if len(counts) != 3 or any(type(v) is not int or not 0 <= v <= 999 for v in counts):
             self.resource_vote = None
             self.resource_votes = 0
+            self.resource_first_observed = None
             self.resources = ()
             return
         counts = tuple(counts)
-        self.resource_votes = self.resource_votes+1 if counts == self.resource_vote else 1
+        if counts == self.resource_vote:
+            self.resource_votes = min(2,self.resource_votes+1)
+        else:
+            self.resource_votes = 1
+            self.resource_first_observed = observed
         self.resource_vote = counts
         if self.resource_votes < 2:
             return
         previous = self.resources
         self.resources = counts
-        if not previous or previous == counts or self.editing:
+        if previous == counts:
+            return
+        first = self.resource_first_observed
+        # A second matching capture confirms the count, not the timing of the
+        # deduction. Only an input BEFORE the first lower capture can support it.
+        candidates = [p for p in self.pending if 0 < first-p[0] <= 1.8 and p[1] and p[2]]
+        # Retire inputs belonging to this count transition even if it is rejected.
+        # Later inputs can still support the next separate deduction (turbo build).
+        self.pending = [p for p in self.pending if p[0] > first]
+        if not previous or self.editing or not 0 <= now-first <= 1.8:
             return
         delta = tuple(a-b for a,b in zip(previous,counts))
         changed = [i for i,d in enumerate(delta) if d]
         if len(changed) != 1 or delta[changed[0]] not in (10,20,30,40,50):
             return
-        candidates = [p for p in self.pending if 0 <= observed-p[0] <= 1.8 and p[1] and p[2]]
         if not candidates or len({(p[1],p[2]) for p in candidates}) != 1:
             return
-        _,piece,keys = candidates[-1]
-        self.placed = dict(at=now,piece=piece,keys=keys,material=('wood','brick','metal')[changed[0]])
-        self.pending.clear()
+        input_at,piece,keys = candidates[-1]
+        self.placed = dict(at=now,piece=piece,keys=keys,material=('wood','brick','metal')[changed[0]],
+                           input_at=input_at,capture_at=first,confirmed_at=observed)
 
     def overlay(self, now, brightness=1.):
         editing = self.editing or now < self.edit_wait
@@ -211,6 +225,7 @@ class BuildPad:
         return dict(piece=self.piece,active=self.active,editing=self.editing,
                     edit_grid=self.grid,edit_cells=self.cells,edit_votes=self.edit_votes,
                     edit_cell_votes=self.cell_votes,
-                    resources=self.resources,pending_places=len(self.pending),
+                    resources=self.resources,resource_votes=self.resource_votes,
+                    resource_first_observed=self.resource_first_observed,pending_places=len(self.pending),
                     placement=({k:v for k,v in self.placed.items() if k != 'keys'} if self.placed else None),
                     evidence=self.evidence,screen_calibrated=False)

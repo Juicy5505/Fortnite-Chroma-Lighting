@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.20
+
+- Match a material deduction to inputs before its first captured lower count. A later click cannot claim an earlier resource drop, including when screen processing is delayed. Confirmation cannot renew old evidence.
+- Preserve the earlier saved shape when another piece is selected or clicked during confirmation. Retain later inputs for the next separate deduction, and retire earlier inputs even when a deduction is rejected.
+- Expose resource confirmation votes and the first capture timestamp in MCP diagnostics; confirmed placements include input, first deduction and confirmation timestamps.
+- All 145 offline tests pass, including five new placement timing regressions. Live build/edit calibration and physical output verification remain pending.
+
 ## 0.2.19
 
 - Confirm edit cells independently. Changing or obscuring one cell darkens that cell immediately without blanking the other confirmed cells. Relighting still requires two distinct fresh agreeing captures; changing grid, losing edit context or low confidence resets the votes. MCP diagnostics include per-cell votes.

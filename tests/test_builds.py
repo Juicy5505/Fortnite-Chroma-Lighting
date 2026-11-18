@@ -86,6 +86,77 @@ class BuildPadTests(unittest.TestCase):
             pad.tick(at,hud(seq,at,resources=(90,100,100)),enabled=True)
         self.assertIsNone(pad.placed)
 
+    def test_click_after_first_resource_drop_cannot_confirm_that_drop(self):
+        for delay,input_delay in ((0,0),(0,.1),(.3,.1)):
+            with self.subTest(capture_delay=delay,input_delay=input_delay):
+                pad = BuildPad()
+                for seq,at in ((1,0),(2,.3)):
+                    pad.tick(at,hud(seq,at,resources=(100,100,100)),enabled=True)
+                # Even a click sampled at the capture timestamp cannot cause it.
+                lower = hud(3,.5,resources=(90,100,100))
+                pad.tick(.5+delay,lower,enabled=True)
+                pad.tick(.5+delay+input_delay,lower,enabled=True,moves={'build_stair'},click=True)
+                pad.tick(1,hud(4,1,resources=(90,100,100)),enabled=True)
+                self.assertIsNone(pad.placed)
+
+    def test_piece_switch_after_first_drop_preserves_earlier_placement(self):
+        pad = BuildPad()
+        for seq,at in ((1,0),(2,.3)):
+            pad.tick(at,hud(seq,at,resources=(100,100,100)),enabled=True)
+        pad.tick(.4,hud(2,.3),enabled=True,moves={'build_stair'},click=True)
+        pad.tick(.5,hud(3,.5,resources=(90,100,100)),enabled=True)
+        pad.tick(.7,hud(3,.5),enabled=True,moves={'build_wall'},click=True)
+        pad.tick(.9,hud(4,.9,resources=(90,100,100)),enabled=True)
+        self.assertIsNotNone(pad.placed)
+        self.assertEqual(pad.placed['piece'],'stair')
+        self.assertEqual([p[1] for p in pad.pending],['wall'])
+        # The later input can support the next separate deduction.
+        pad.tick(1.1,hud(5,1.1,resources=(80,100,100)),enabled=True)
+        pad.tick(1.4,hud(6,1.4,resources=(80,100,100)),enabled=True)
+        self.assertEqual(pad.placed['piece'],'wall')
+
+    def test_confirmation_cannot_renew_an_old_resource_capture(self):
+        pad = BuildPad()
+        for seq,at in ((1,0),(2,.3)):
+            pad.tick(at,hud(seq,at,resources=(100,100,100)),enabled=True)
+        pad.tick(.4,hud(2,.3),enabled=True,moves={'build_floor'},click=True)
+        lower = hud(3,.5,resources=(100,90,100))
+        pad.tick(.5,lower,enabled=True)
+        pad.tick(1.5,lower,enabled=True)
+        # This frame is fresh, but its matching first capture is now too old.
+        pad.tick(2.4,hud(4,2.4,resources=(100,90,100)),enabled=True)
+        self.assertIsNone(pad.placed)
+
+    def test_rejected_deduction_cannot_reuse_its_input(self):
+        pad = BuildPad()
+        for seq,at in ((1,0),(2,.3)):
+            pad.tick(at,hud(seq,at,resources=(100,100,100)),enabled=True)
+        pad.tick(.4,hud(2,.3),enabled=True,moves={'build_cone'},click=True)
+        for seq,at,counts in ((3,.5,(90,90,100)),(4,.7,(90,90,100)),
+                              (5,.9,(80,90,100)),(6,1.1,(80,90,100))):
+            pad.tick(at,hud(seq,at,resources=counts),enabled=True)
+        self.assertIsNone(pad.placed)
+        self.assertFalse(pad.pending)
+
+    def test_duplicate_resource_capture_cannot_confirm_or_shift_first_capture(self):
+        pad = BuildPad()
+        for seq,at in ((1,0),(2,.3)):
+            pad.tick(at,hud(seq,at,resources=(100,100,100)),enabled=True)
+        pad.tick(.4,hud(2,.3),enabled=True,moves={'build_floor'},click=True)
+        pad.tick(.5,hud(3,.5,resources=(100,100,90)),enabled=True)
+        pad.tick(.7,hud(4,.5,resources=(100,100,90)),enabled=True)
+        self.assertIsNone(pad.placed)
+        self.assertEqual(pad.snapshot()['resource_votes'],1)
+        pad.tick(.9,hud(5,.9,resources=(100,100,90)),enabled=True)
+        state = pad.snapshot()
+        self.assertEqual(state['resource_votes'],2)
+        self.assertEqual(state['resource_first_observed'],.5)
+        self.assertEqual(state['placement']['input_at'],.4)
+        self.assertEqual(state['placement']['capture_at'],.5)
+        self.assertEqual(state['placement']['confirmed_at'],.9)
+        self.assertNotIn('keys',state['placement'])
+        self.assertEqual(state['placement']['material'],'metal')
+
     def test_edit_select_and_deselect_requires_distinct_frame_consensus(self):
         pad = BuildPad()
         cells = (True,False,True,False,True,False,True,True,False)

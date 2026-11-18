@@ -18,7 +18,7 @@ if not (ROOT/'.git').exists():print(run([git,'init','-b','main']))
 print(json.dumps({'curated_files':files}))
 run([git,'add','--',*files])
 print(run([git,'diff','--cached','--stat']))
-if run([git,'diff','--cached','--name-only']):print(run([git,'commit','-m','Ship Fortnite Chroma '+(ROOT/'VERSION').read_text().strip()+' with stable edit cells and material motion']))
+if run([git,'diff','--cached','--name-only']):print(run([git,'commit','-m','Ship Fortnite Chroma '+(ROOT/'VERSION').read_text().strip()+' with causal placement evidence']))
 remotes=run([git,'remote'])
 if not remotes:
  print(run([gh,'repo','create','Juicy5505/Fortnite-Chroma-Lighting','--private','--source','.','--remote','origin','--push','--description','Fortnite HUD and audio responsive Razer Chroma lighting for Windows']))
