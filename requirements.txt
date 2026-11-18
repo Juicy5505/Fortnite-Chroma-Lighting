@@ -1,0 +1,10 @@
+mcp==1.30.0
+numpy
+Pillow
+dxcam==0.3.0
+PyAudioWPatch
+winrt-Windows.Media.Ocr
+winrt-Windows.Globalization
+winrt-Windows.Graphics.Imaging
+winrt-Windows.Storage.Streams
+psutil>=7.2,<8

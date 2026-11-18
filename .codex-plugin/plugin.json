@@ -1,0 +1,17 @@
+{
+  "name": "fortnite-chroma",
+  "version": "0.1.0",
+  "description": "Local Razer Chroma diagnostics and a custom Fortnite lighting controller.",
+  "author": {"name": "Alex"},
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Fortnite Chroma",
+    "shortDescription": "Control local Razer lighting",
+    "longDescription": "Manage native Chroma app priority and a local Fortnite lighting controller. Automatic coverage is limited to inferred input and visible English HUD text; other effects are manual.",
+    "developerName": "Alex",
+    "category": "Productivity",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": "Check my Razer Chroma devices and apply my custom Fortnite lighting."
+  }
+}

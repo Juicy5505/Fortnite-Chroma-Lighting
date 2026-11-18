@@ -1,0 +1,52 @@
+---
+name: fortnite-chroma
+description: This skill should be used when the user asks about their Razer Chroma / Synapse lighting, the custom Fortnite lighting controller, Chroma Apps priority, keyboard or mouse effects, quickbar rarity colors, the emote DJ effect, or wants to preview, start, stop or troubleshoot Fortnite Chroma lighting on this Windows PC.
+---
+
+# Fortnite Chroma (local Razer lighting)
+
+Use the `razer-local` MCP server. Everything it touches is on this PC: the installed Razer Chroma SDK, the Chroma Apps registry list, and the Fortnite Chroma controller in the installed plugin directory (or `FORTNITE_CHROMA_HOME`). It has no cloud account and no publishing path to Synapse or Razer Workshop.
+
+## Start here
+
+1. `razer_get_status`: services, SDK install, Chroma Apps settings, controller heartbeat (`controller.fresh`, `controller_version`, `sdk_output.phase`).
+2. `razer_get_gameplay`: what the controller infers right now. It returns the base scene (idle/storm/dj), the active effect, quickbar rarities per slot 1-5, the selected slot, emote and emote-wheel state, the raw tile-color scan and recent effect history.
+3. `razer_list_chroma_apps`, `razer_list_effects`, `razer_read_log` as needed.
+4. `razer_get_device_layouts`: read installed LED maps and distinguish physical reference, Windows matrix and generic render-frame geometry. Installed metadata is not presence. Family connection status is not per-device confirmation. This tool does not initialize the SDK.
+
+## Evidence rules
+
+- A zero SDK return code, changing frame hashes, a fresh heartbeat or passing tests prove software acceptance only. Never claim the LEDs physically changed unless the user saw it.
+- `control_active: true` in diagnostics means Chroma gave this app output ownership. False while Fortnite is closed is normal.
+- Everything automatic is inference from the visible English HUD (1920x1080 calibration) and from the user's own Fortnite keybinds (read-only from `ClientSettings.Sav`). None of it is game telemetry.
+
+## What the controller does (0.2.17)
+
+- **Base scenes:** idle (animated equipped-rarity palette in a match, blue/violet island otherwise), storm (purple, from the visible storm warning), DJ (fractional rainbow equalizer, bass-attack blooms and treble accents from system-output audio FFT; never the microphone). Color travel follows audio energy rather than a fixed timer. Mixed playback audio is not isolated emote music or measured song tempo.
+- **Weapons:** each class has its own shape (rifle, shotgun, SMG, pistol, sniper, explosive) in the stable selected rarity color. Unknown rarity stays neutral white.
+- **Pickaxe, consumables, damage, shield break, reload, victory/eliminated/downed/reboot.** Build, edit, jump, slide, sprint and interact come from keybind inference at low priority.
+- **Quickbar rarity:** keys 1-5 glow in each slot's rarity, at 78% brightness, and the selected key pulses at 92-100%. Unselected slots are learned from tile color (two matching scans). The selected slot comes from the stable selected-weapon rarity. Common and empty tiles read as unknown. Rarities are forgotten after 45 s without a visible quickbar.
+- **Spectating:** an explicit top-center English SPECTATING banner blocks local camera/movement/weapon/emote inputs from driving the spectated player's effects. HUD ammo, damage, rarity and hotbar readings continue. Entering/leaving spectator mode clears previous loadout/action comparisons. Live banner/layout validation is pending; changing spectated players can briefly retain prior slot memories until fresh scans arrive.
+- **Recovery:** status `sdk_output` includes `failures_total`, `recoveries_total`, `last_failure` and `last_success_at`. Failure history is separate from current results; a recovered session does not erase the reason for its earlier failure.
+- **Bungee V3 Chroma:** Full left arc (LEDs 7/6/5) shows previous; front and rear center (4/0) stay on held; full right arc (1/2/3) shows next. The visible front corners show the neighbors beside the steady held center. Ask the user to verify physical orientation.
+- **Mouse (Razer Mamba Elite):** the scroll wheel and front side LEDs show the previous slot (one scroll up). The middle side LED band shows held rarity. The logo, rear side LEDs and underglow show the next slot. The side strips extend toward the middle for larger rarity zones. Pale gold Mythic tiles are recognized without selecting them. Empty slots are skipped and the order wraps through the pickaxe (dim white).
+- **Emote DJ:** Locker emote 1-8 (numpad), Replay Last Emote (backslash), or the emote wheel (B) plus a click or hold-and-release start the DJ. The wheel click is not treated as a shot. Movement, a new click, jump/crouch/build/edit/use/pickaxe/slot keys, or 90 s end it. Chat, Tab and menus block input inference.
+
+## Controlling lighting
+
+- `razer_open_controller` shows or starts the controller. It normally auto-starts at sign-in, hidden.
+- `razer_control_lighting(action="start"|"stop"|"effect"|"configure", ...)`: brightness, automatic HUD, harvest mode, pickaxe key, DJ scale/decay/background. `stop` releases the SDK to Synapse.
+- `razer_preview_effect(effect, seconds)` and `razer_preview_quickbar(slots, current, seconds)` drive the SDK directly. Both need controller output stopped first and release the SDK afterward. Restart automatic lighting with `razer_control_lighting(action="start")` when done. Previews outside Fortnite should be user-requested.
+
+## Chroma Apps (Synapse) priority
+
+Keep the main switch on. `pythonw.exe` ("Fortnite Chroma Custom Lighting") is the real renderer: first and enabled. Keep these disabled: the built-in Fortnite integration, `FortniteChromaCustom.exe` (legacy test), `python.exe` (diagnostic), Chroma Visualizer (`RazerAppEngine.exe`) and Wallpaper Engine. Change them only through the backed-up tools (`razer_set_app_enabled`, `razer_set_app_priority`). A registry readback does not prove the running Razer service refreshed.
+
+## Boundaries
+
+No game memory reads, injection, binary edits or gameplay automation. Do not edit live Synapse/Studio databases. Do not steal game focus or use the microphone. Screen crops and audio stay in memory and are never saved. Workshop shares static device profiles only and cannot run this event-aware controller; publishing anything is the user's decision. Do not kill or restart Razer, NVIDIA, audio or anti-cheat processes; restarting the controller itself is fine via `tools/restart_background_controller.ps1`.
+
+See `README.md` and `CHANGELOG.md` in the project for history, verification receipts and integration research.
+See `references/upstream-review.md` for pinned research from TintaView, OpenRazer and Polychromatic and the Windows/Linux boundary.
+
+Build design reference: [numpad shape map](../../workshop/BUILD-KEYPAD-MAP.md) and [offline animation preview](../../workshop/build-keypad-map.html). These map wall, stair, floor and cone to the 17-key numpad, excluding media controls. They do not implement live piece, material or successful-placement detection.

@@ -1,0 +1,435 @@
+{
+  "format": 2,
+  "status": "design only; not connected to live effects",
+  "keyboard": "Razer Huntsman Elite (installed SDK metadata)",
+  "layout": "ANSI numpad; confirm physical legends if different",
+  "canvas": "17-key numpad; media controls illustrated but excluded from build overlay",
+  "coordinate_space": "Official generic keyboard frame, 6 rows x 22 columns; zero based. Display x/y is physical key placement, not SDK coordinates.",
+  "source": "../research/official-wrapper/RzChromaSDKTypes.h",
+  "blueprint": "#A7B4D1",
+  "materials": {
+    "wood": "#C88A49",
+    "brick": "#D65C43",
+    "metal": "#A9C5D8"
+  },
+  "keys": [
+    {
+      "id": "NUMLOCK",
+      "label": "Num Lock",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 1,
+      "sdk_column": 18,
+      "sdk_hex": "0x0112",
+      "windows_matrix": [
+        2,
+        19
+      ]
+    },
+    {
+      "id": "NUMPAD_DIVIDE",
+      "label": "/",
+      "x": 1,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 1,
+      "sdk_column": 19,
+      "sdk_hex": "0x0113",
+      "windows_matrix": [
+        2,
+        20
+      ]
+    },
+    {
+      "id": "NUMPAD_MULTIPLY",
+      "label": "*",
+      "x": 2,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 1,
+      "sdk_column": 20,
+      "sdk_hex": "0x0114",
+      "windows_matrix": [
+        2,
+        21
+      ]
+    },
+    {
+      "id": "NUMPAD_SUBTRACT",
+      "label": "-",
+      "x": 3,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 1,
+      "sdk_column": 21,
+      "sdk_hex": "0x0115",
+      "windows_matrix": [
+        2,
+        22
+      ]
+    },
+    {
+      "id": "NUMPAD7",
+      "label": "7",
+      "x": 0,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 2,
+      "sdk_column": 18,
+      "sdk_hex": "0x0212",
+      "windows_matrix": [
+        3,
+        19
+      ]
+    },
+    {
+      "id": "NUMPAD8",
+      "label": "8",
+      "x": 1,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 2,
+      "sdk_column": 19,
+      "sdk_hex": "0x0213",
+      "windows_matrix": [
+        3,
+        20
+      ]
+    },
+    {
+      "id": "NUMPAD9",
+      "label": "9",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 2,
+      "sdk_column": 20,
+      "sdk_hex": "0x0214",
+      "windows_matrix": [
+        3,
+        21
+      ]
+    },
+    {
+      "id": "NUMPAD_ADD",
+      "label": "+",
+      "x": 3,
+      "y": 1,
+      "width": 1,
+      "height": 2,
+      "sdk_row": 2,
+      "sdk_column": 21,
+      "sdk_hex": "0x0215",
+      "windows_matrix": [
+        3,
+        22
+      ]
+    },
+    {
+      "id": "NUMPAD4",
+      "label": "4",
+      "x": 0,
+      "y": 2,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 3,
+      "sdk_column": 18,
+      "sdk_hex": "0x0312",
+      "windows_matrix": [
+        4,
+        19
+      ]
+    },
+    {
+      "id": "NUMPAD5",
+      "label": "5",
+      "x": 1,
+      "y": 2,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 3,
+      "sdk_column": 19,
+      "sdk_hex": "0x0313",
+      "windows_matrix": [
+        4,
+        20
+      ]
+    },
+    {
+      "id": "NUMPAD6",
+      "label": "6",
+      "x": 2,
+      "y": 2,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 3,
+      "sdk_column": 20,
+      "sdk_hex": "0x0314",
+      "windows_matrix": [
+        4,
+        21
+      ]
+    },
+    {
+      "id": "NUMPAD1",
+      "label": "1",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 4,
+      "sdk_column": 18,
+      "sdk_hex": "0x0412",
+      "windows_matrix": [
+        5,
+        19
+      ]
+    },
+    {
+      "id": "NUMPAD2",
+      "label": "2",
+      "x": 1,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 4,
+      "sdk_column": 19,
+      "sdk_hex": "0x0413",
+      "windows_matrix": [
+        5,
+        20
+      ]
+    },
+    {
+      "id": "NUMPAD3",
+      "label": "3",
+      "x": 2,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 4,
+      "sdk_column": 20,
+      "sdk_hex": "0x0414",
+      "windows_matrix": [
+        5,
+        21
+      ]
+    },
+    {
+      "id": "NUMPAD_ENTER",
+      "label": "Enter",
+      "x": 3,
+      "y": 3,
+      "width": 1,
+      "height": 2,
+      "sdk_row": 4,
+      "sdk_column": 21,
+      "sdk_hex": "0x0415",
+      "windows_matrix": [
+        6,
+        22
+      ]
+    },
+    {
+      "id": "NUMPAD0",
+      "label": "0",
+      "x": 0,
+      "y": 4,
+      "width": 2,
+      "height": 1,
+      "sdk_row": 5,
+      "sdk_column": 19,
+      "sdk_hex": "0x0513",
+      "windows_matrix": [
+        6,
+        20
+      ]
+    },
+    {
+      "id": "NUMPAD_DECIMAL",
+      "label": ".",
+      "x": 2,
+      "y": 4,
+      "width": 1,
+      "height": 1,
+      "sdk_row": 5,
+      "sdk_column": 20,
+      "sdk_hex": "0x0514",
+      "windows_matrix": [
+        6,
+        21
+      ]
+    }
+  ],
+  "shapes": [
+    {
+      "id": "wall",
+      "label": "Wall",
+      "outline": [
+        "NUMLOCK",
+        "NUMPAD_DIVIDE",
+        "NUMPAD_MULTIPLY",
+        "NUMPAD_SUBTRACT",
+        "NUMPAD7",
+        "NUMPAD4",
+        "NUMPAD1",
+        "NUMPAD0",
+        "NUMPAD_DECIMAL",
+        "NUMPAD_ENTER",
+        "NUMPAD_ADD"
+      ],
+      "interior": [
+        "NUMPAD8",
+        "NUMPAD9",
+        "NUMPAD5",
+        "NUMPAD6",
+        "NUMPAD2",
+        "NUMPAD3"
+      ],
+      "description": "Full keypad rectangle. The outside edge is the blueprint; the six inside keys fill with the material when placed."
+    },
+    {
+      "id": "stair",
+      "label": "Stair",
+      "outline": [
+        "NUMPAD_SUBTRACT",
+        "NUMPAD9",
+        "NUMPAD_ADD",
+        "NUMPAD5",
+        "NUMPAD6",
+        "NUMPAD1",
+        "NUMPAD2",
+        "NUMPAD0",
+        "NUMPAD_DECIMAL",
+        "NUMPAD_ENTER"
+      ],
+      "interior": [
+        "NUMPAD3"
+      ],
+      "description": "Four steps rise from bottom left to top right: 0/1, 2/5, 6/9, then +/minus. Enter closes the lower right edge; 3 fills the enclosed tread."
+    },
+    {
+      "id": "floor",
+      "label": "Floor",
+      "outline": [
+        "NUMPAD8",
+        "NUMPAD4",
+        "NUMPAD6",
+        "NUMPAD2"
+      ],
+      "interior": [
+        "NUMPAD5"
+      ],
+      "description": "A compact diamond viewed from above: 8 at the far corner, 4 and 6 at the side corners, 2 at the near corner. 5 is its center panel."
+    },
+    {
+      "id": "cone",
+      "label": "Cone",
+      "outline": [
+        "NUMPAD8",
+        "NUMPAD4",
+        "NUMPAD6",
+        "NUMPAD1",
+        "NUMPAD2",
+        "NUMPAD3"
+      ],
+      "interior": [
+        "NUMPAD5"
+      ],
+      "description": "Pyramid silhouette: 8 is the peak, 4 and 6 form the sloping sides, and 1/2/3 form the broad base. 5 fills the middle."
+    }
+  ],
+  "scope": "Only selected numpad shape keys change for builds. Media controls and other keys retain their existing lighting; main number-row 1-5 hotbar stays intact.",
+  "sources": {
+    "key_addresses": "../research/official-wrapper/RzChromaSDKTypes.h",
+    "physical_layout": "https://dl.razerzone.com/manuals/HuntsmanElite/RZR_HuntsmanElite_IPIG.pdf",
+    "media_lighting": "Installed Razer Chroma SDK Huntsman Elite device metadata; physical output not tested"
+  },
+  "media": {
+    "purpose": "Excluded from build shapes by design: coupled playback lighting adds a common top edge that weakens the floor and cone silhouettes. Retained here as an optional hardware reference.",
+    "generic_sdk_addresses_verified": false,
+    "physical_controls": [
+      {
+        "id": "previous",
+        "label": "Rewind",
+        "x": 0,
+        "y": -1,
+        "width": 0.8,
+        "height": 0.8,
+        "zone": "playback"
+      },
+      {
+        "id": "play_pause",
+        "label": "Play / pause",
+        "x": 0.95,
+        "y": -1,
+        "width": 0.8,
+        "height": 0.8,
+        "zone": "playback"
+      },
+      {
+        "id": "next",
+        "label": "Forward",
+        "x": 1.9,
+        "y": -1,
+        "width": 0.8,
+        "height": 0.8,
+        "zone": "playback"
+      },
+      {
+        "id": "volume",
+        "label": "Volume",
+        "x": 2.95,
+        "y": -1.1,
+        "width": 1,
+        "height": 1,
+        "zone": "dial"
+      }
+    ],
+    "zones": [
+      {
+        "id": "playback",
+        "windows_matrix": [
+          1,
+          20
+        ],
+        "members": [
+          "previous",
+          "play_pause",
+          "next"
+        ]
+      },
+      {
+        "id": "dial",
+        "windows_matrix": [
+          1,
+          22
+        ],
+        "members": [
+          "volume"
+        ]
+      }
+    ],
+    "note": "Physical illustration is approximate. The three playback controls are coupled in installed Windows metadata; the dial is separate. These are Windows device-matrix cells, not generic 6x22 frame coordinates.",
+    "enabled": false
+  },
+  "animation": {
+    "blueprint": "Screen-sampled whitish-blue outline (#A7B4D1) with a dim interior on the selected numpad silhouette",
+    "placing": "0.95 second bottom-to-top material fill with brief warm-white glints confined to the shape",
+    "finished": "Steady material on the complete shape",
+    "evidence": "Design preview only. Existing build input inference does not confirm successful placement or material; live detection is not implemented by this map."
+  },
+  "color_reference": {
+    "file": "color-references.json",
+    "field": "blueprint.highlight_hex",
+    "status": "Single on-screen stair sample; LEDs not calibrated"
+  }
+}

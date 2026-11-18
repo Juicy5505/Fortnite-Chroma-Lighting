@@ -1,0 +1,25 @@
+# Local environments and runtime data
+.venv/
+__pycache__/
+*.py[cod]
+state.json
+command.json
+commands/
+*.lock
+*.log
+*.tmp
+backups/
+.mcp.json
+mcp.json
+*-verification*.json
+verification*.json
+package-verification.json
+current-screen.png
+*.png
+*.zip
+.env
+.env.*
+NVIDIA Corporation/
+RESEARCH.md
+recovery_check.py
+refresh_connection.py

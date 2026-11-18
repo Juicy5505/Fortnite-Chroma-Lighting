@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Fortnite Chroma — effect preview</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#0b1019;color:#e5edf8}
+*{box-sizing:border-box}body{max-width:1160px;margin:auto;padding:32px 24px}h1{font-size:2rem;line-height:1.15;margin:5px 0 14px}p{max-width:85ch;color:#a9bad0}label{display:block;color:#c3d1e2;margin:12px 0 5px}button,input,select{font:inherit;accent-color:#60e9bc}button,select,input[type=search]{background:#182333;color:inherit;border:1px solid #35485e;border-radius:8px;padding:9px}select{width:100%}button{cursor:pointer}button:hover{background:#263c50}main{display:grid;grid-template-columns:310px 1fr;gap:26px}.panel{padding:22px;border:1px solid #283b52;border-radius:14px;background:#101a28}small{color:#9aadc4}canvas{width:100%;height:auto;background:#070b11;border-radius:9px}.tag{font-size:.8rem;border:1px solid #3f6570;color:#74e9c2;display:inline-block;padding:3px 9px;border-radius:20px}#status{min-height:5em}.devices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.devices canvas{max-height:170px}.devices h3{font-size:.9rem;margin:4px 0}.controls{display:flex;gap:16px;align-items:center;margin-top:18px}input[type=range]{width:100%}footer{border-top:1px solid #283b52;margin-top:30px;padding-top:15px}a{color:#74dfef}.hidden{display:none}@media(max-width:800px){main{grid-template-columns:1fr}body{padding:20px 12px}}
+</style>
+<header><span class="tag">LOCAL REVIEW · CONTROLLER 0.2.5</span><h1>Fortnite Chroma</h1>
+<p>46 effects and seven additional weapon-rarity previews, rendered from the controller’s actual Python animations. This page is a visual review; it sends no lighting commands. DJ bars here use synthetic audio. The running controller uses real playback audio.</p></header>
+<main><aside class="panel">
+<label for="search">Find an effect</label><input id="search" type="search" placeholder="Storm, shield, rarity…" style="width:100%">
+<label for="effect">Effect</label><select id="effect" size="11" aria-label="Choose lighting effect"></select>
+<label for="brightness">Preview brightness <output id="brightnessValue">100%</output></label><input id="brightness" type="range" min="10" max="100" value="100">
+<p id="count"></p><small>Device grids show SDK geometries, not your devices’ exact LED positions. Connected zones may differ. Windows sees four Razer devices; SDK connection checks currently report keyboard and mouse only.</small>
+</aside><section class="panel">
+<h2 id="name" style="margin-top:0"></h2><span id="support" class="tag"></span><p id="status"></p>
+<canvas id="keyboard" width="704" height="192" aria-label="Keyboard 6 by 22 lighting preview"></canvas>
+<div class="controls"><button id="play" aria-pressed="true">Pause</button><input id="timeline" aria-label="Animation position" type="range" min="0" max="1000" value="0"><output id="time">0.00 s</output></div>
+<div class="devices">
+<div><h3>Mouse · 9 × 7</h3><canvas id="mouse" width="224" height="288"></canvas></div>
+<div><h3>Keypad · 4 × 5</h3><canvas id="keypad" width="160" height="128"></canvas></div>
+<div><h3>Mouse mat · 1 × 15</h3><canvas id="mousepad" width="480" height="32"></canvas></div>
+<div><h3>Headset · 1 × 5</h3><canvas id="headset" width="160" height="32"></canvas><h3>Chroma Link · 1 × 5</h3><canvas id="chromalink" width="160" height="32"></canvas></div>
+</div></section></main>
+<footer><p>This is an SDK companion-app review bundle. It is not a Studio import file, an official Workshop format, or a published Workshop listing. Physical LEDs and full-match detection still require verification.</p>
+<p>Workshop supports profile sharing and applying profiles; automatic Fortnite reactions still require a running event-aware Chroma app. <a href="https://www.razer.com/blog/workshop-built-for-the-community-by-the-community">Razer Workshop guide</a> · <a href="https://dl.razerzone.com/master-guides/RazerChromaApp/RazerChromaApp-en.pdf">Chroma app and Visualizer guide</a></p></footer>
+<script type="application/json" id="data">__EFFECT_DATA__</script>
+<script>
+'use strict';
+const entries=JSON.parse(document.querySelector('#data').textContent),$=id=>document.getElementById(id);
+const geometries={keyboard:[6,22],mouse:[9,7],keypad:[4,5],mousepad:[1,15],headset:[1,5],chromalink:[1,5]};
+let selected=entries[0],pixels,playing=true,position=0,previous=0;
+function options(){const query=$('search').value.toLowerCase();$('effect').replaceChildren();let count=0;
+ for(const entry of entries){if(!(entry.id+' '+entry.label).toLowerCase().includes(query))continue;const option=document.createElement('option');option.value=entry.id;option.textContent=entry.label;option.selected=entry.id===selected.id;$('effect').append(option);count++;}
+ $('count').textContent=count+' of '+entries.length+' previews';
+}
+function choose(id){selected=entries.find(e=>e.id===id);pixels=Uint8Array.from(atob(selected.rgb),c=>c.charCodeAt(0));position=0;
+ $('name').textContent=selected.label;$('support').textContent=selected.automatic?'Implemented HUD/input rule · match validation pending':'Preview only · no automatic detector';$('status').textContent=selected.detection;
+}
+function pyround(v){const lower=Math.floor(v),fraction=v-lower;return fraction===.5?(lower%2?lower+1:lower):Math.round(v);}
+function draw(){const index=Math.min(selected.frames-1,Math.floor(position*selected.frames));const gain=Number($('brightness').value)/100;
+ for(const [id,[rows,cols]] of Object.entries(geometries)){const canvas=$(id),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const sourceR=id==='keyboard'?r:rows>1?pyround(r*5/(rows-1)):3,sourceC=id==='keyboard'?c:cols>1?pyround(c*21/(cols-1)):10;const offset=index*396+(sourceR*22+sourceC)*3;
+   ctx.fillStyle=`rgb(${pixels[offset]*gain},${pixels[offset+1]*gain},${pixels[offset+2]*gain})`;ctx.fillRect(c*32+2,r*32+2,28,28);
+  }
+ }
+ $('timeline').value=Math.round(position*1000);$('time').textContent=(position*selected.seconds).toFixed(2)+' s';$('brightnessValue').textContent=Math.round(gain*100)+'%';
+}
+function animate(timestamp){if(previous&&playing)position=(position+Math.min(.1,(timestamp-previous)/1000)/selected.seconds)%1;previous=timestamp;draw();requestAnimationFrame(animate);}
+$('search').addEventListener('input',options);$('effect').addEventListener('change',()=>choose($('effect').value));
+$('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';$('play').setAttribute('aria-pressed',String(playing));});
+$('timeline').addEventListener('input',()=>{position=Number($('timeline').value)/1000;});
+options();choose(selected.id);requestAnimationFrame(animate);
+</script>
+</html>

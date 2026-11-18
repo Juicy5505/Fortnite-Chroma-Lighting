@@ -1,0 +1,42 @@
+{
+  "repository": "https://github.com/razerofficial/CChromaEditor",
+  "commit": "6ce8b24db8e4e00ddafe027de7589b2a0b4dc618",
+  "verified_date": "2026-11-16",
+  "files": [
+    {
+      "file": "CChromaEditorLibrary.cpp",
+      "source": "https://raw.githubusercontent.com/razerofficial/CChromaEditor/6ce8b24db8e4e00ddafe027de7589b2a0b4dc618/CChromaEditorLibrary/CChromaEditorLibrary.cpp",
+      "sha256": "366758d4328cde16c75460b4b0654741151e4275d2368e23fd7900848ac7a1bc"
+    },
+    {
+      "file": "ChromaSDKPlugin.cpp",
+      "source": "https://raw.githubusercontent.com/razerofficial/CChromaEditor/6ce8b24db8e4e00ddafe027de7589b2a0b4dc618/CChromaEditorLibrary/ChromaSDKPlugin.cpp",
+      "sha256": "db4e4eef929c770836d751bbab959016fb6afb7c8817ed538587c08edee158a1"
+    },
+    {
+      "file": "ChromaSDKPlugin.h",
+      "source": "https://raw.githubusercontent.com/razerofficial/CChromaEditor/6ce8b24db8e4e00ddafe027de7589b2a0b4dc618/CChromaEditorLibrary/ChromaSDKPlugin.h",
+      "sha256": "200d4d9d26b0d9ca9d0cbf58d92a7c8b534a5386f9f504c704c739aa7c6528c9"
+    },
+    {
+      "file": "ChromaSDKPluginTypes.h",
+      "source": "https://raw.githubusercontent.com/razerofficial/CChromaEditor/6ce8b24db8e4e00ddafe027de7589b2a0b4dc618/CChromaEditorLibrary/ChromaSDKPluginTypes.h",
+      "sha256": "c681c38f4640e29f944d01304fc453f0610362a5f49373ad31d180e105d1f916"
+    },
+    {
+      "file": "RzChromaSDK.cpp",
+      "source": "https://raw.githubusercontent.com/razerofficial/CChromaEditor/6ce8b24db8e4e00ddafe027de7589b2a0b4dc618/CChromaEditorLibrary/RzChromaSDK.cpp",
+      "sha256": "73d36cc89555a71a84568c1f9a844f21140618b9bc6986f683808e06e2f3bdcf"
+    },
+    {
+      "file": "RzChromaSDK.h",
+      "source": "https://raw.githubusercontent.com/razerofficial/CChromaEditor/6ce8b24db8e4e00ddafe027de7589b2a0b4dc618/CChromaEditorLibrary/RzChromaSDK.h",
+      "sha256": "b498857aa663438de20f0660e371ed27d874822b4675c0cf3c34c23c021332a1"
+    },
+    {
+      "file": "RzChromaSDKTypes.h",
+      "source": "https://raw.githubusercontent.com/razerofficial/CChromaEditor/6ce8b24db8e4e00ddafe027de7589b2a0b4dc618/CChromaEditorLibrary/RzChromaSDKTypes.h",
+      "sha256": "2a1eedb2558bce4716e3f6ca4610f256faf85f5cf234791355d0c6b08c53e4f9"
+    }
+  ]
+}

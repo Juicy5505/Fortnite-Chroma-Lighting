@@ -1,0 +1,166 @@
+{
+  "format": 1,
+  "observed_at_utc": "2026-11-18T02:38:06.066Z",
+  "source": "Foreground Fortnite client pixels; manual visual identification plus bounded RGB samples",
+  "storage": "Only numeric colors, coordinates and semantic notes persist. Screenshots remain in memory.",
+  "status": "Partial reference collection; no live palette changes",
+  "limitations": [
+    "Translucent previews blend with terrain and scene lighting.",
+    "UI tile colors and world glow colors are different references.",
+    "No monitor-to-LED calibration or physical color match is implied.",
+    "One view does not validate every item, rarity, event or animation."
+  ],
+  "blueprint": {
+    "status": "screen sampled; applied to offline numpad design only",
+    "context": "Player-held translucent stair identified by user as unplaced; 1920x1080",
+    "region": [
+      300,
+      80,
+      1050,
+      450
+    ],
+    "selection": "Cool blue pixels: B>R+15, B>G+5, G>R, 100<R<235, B-R<105; median of brightest 10 percent by mean RGB",
+    "accepted_pixels": 249740,
+    "median_rgb": [
+      138,
+      161,
+      202
+    ],
+    "highlight_rgb": [
+      167,
+      180,
+      209
+    ],
+    "highlight_hex": "#A7B4D1"
+  },
+  "rarity_tiles": [
+    {
+      "name": "exotic tile",
+      "region": [
+        1537,
+        974,
+        1548,
+        1008
+      ],
+      "accepted_pixels": 364,
+      "rgb": [
+        83,
+        217,
+        196
+      ],
+      "hex": "#53D9C4",
+      "hue_median": 0.47411151960784315,
+      "saturation_median": 0.6132531462300924,
+      "status": "single spectator HUD sample; runtime unchanged"
+    },
+    {
+      "name": "legendary tile",
+      "region": [
+        1607,
+        972,
+        1618,
+        1006
+      ],
+      "accepted_pixels": 344,
+      "rgb": [
+        222,
+        128,
+        46
+      ],
+      "hex": "#DE802E",
+      "hue_median": 0.07771535580524343,
+      "saturation_median": 0.7964601769911505,
+      "status": "single spectator HUD sample; runtime unchanged"
+    },
+    {
+      "name": "rare tile",
+      "region": [
+        1678,
+        974,
+        1688,
+        1008
+      ],
+      "accepted_pixels": 306,
+      "rgb": [
+        14,
+        142,
+        215
+      ],
+      "hex": "#0E8ED7",
+      "hue_median": 0.5608333333333334,
+      "saturation_median": 0.9345794392523364,
+      "status": "single spectator HUD sample; runtime unchanged"
+    },
+    {
+      "name": "epic tile",
+      "region": [
+        1752,
+        974,
+        1762,
+        1008
+      ],
+      "accepted_pixels": 340,
+      "rgb": [
+        176,
+        84,
+        231
+      ],
+      "hex": "#B054E7",
+      "hue_median": 0.7709750566893424,
+      "saturation_median": 0.6363636363636364,
+      "status": "single spectator HUD sample; runtime unchanged"
+    },
+    {
+      "name": "uncommon tile",
+      "region": [
+        1826,
+        974,
+        1836,
+        1008
+      ],
+      "accepted_pixels": 340,
+      "rgb": [
+        86,
+        161,
+        11
+      ],
+      "hex": "#56A10B",
+      "hue_median": 0.25,
+      "saturation_median": 0.9325153374233129,
+      "status": "single spectator HUD sample; runtime unchanged"
+    }
+  ],
+  "materials": {
+    "wood": {
+      "name": "wood surface under warm scene light",
+      "region": [
+        1100,
+        170,
+        1550,
+        450
+      ],
+      "accepted_pixels": 99999,
+      "rgb": [
+        83,
+        51,
+        21
+      ],
+      "hex": "#533315",
+      "hue_median": 0.08156028368794327,
+      "saturation_median": 0.7384615384615385,
+      "status": "observed under warm lighting; not a canonical material color"
+    },
+    "brick": {
+      "status": "pending placed-surface reference"
+    },
+    "metal": {
+      "status": "pending placed-surface reference"
+    }
+  },
+  "rarities_pending": [
+    "common",
+    "mythic"
+  ],
+  "effects_status": "Existing procedural designs remain until their matching on-screen events are reviewed",
+  "planned_observation_seconds": 300
+}
