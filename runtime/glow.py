@@ -1,4 +1,4 @@
-"""Underglow, wrist-rest and peripheral follow-through cues (0.2.24).
+"""Underglow, wrist-rest and peripheral follow-through cues (0.2.24+; moments in moments.py).
 
 Every cue reads a signal the controller already has (HUD notices, HUD health,
 the storm banner, the edit panel, audio motion, confirmed build placements).
@@ -10,6 +10,7 @@ from __future__ import annotations
 import colorsys
 import math
 
+import moments
 import music
 
 ROWS, COLS = 8, 24
@@ -235,13 +236,15 @@ class Glow:
 
     def frame(self, now, brightness=1., *, base='idle', history=(), low_health=False,
               editing=False, motion=None, bands=None, build=None, placement=None,
-              wheel_open=False):
+              wheel_open=False, action=None):
         """Return {'underglow': cells, 'mouse': (rgb, alpha) | None, 'bungee': ...,
         'keys': cells, 'mouse_cells': cells, 'bungee_cells': cells}.
 
         Layer order, bottom to top: storm, DJ floor + music director (or the
-        emote-wheel spinner), edit blueprint, heartbeat, shield split,
-        build sweep / combo meter, elimination comet. 'keys', 'mouse_cells' and
+        emote-wheel spinner), edit blueprint, heartbeat, moments below (heal
+        bar, reload, shield ripple), shield split, build sweep / combo meter,
+        elimination comet, moments above (damage, downed, eliminated, reboot,
+        victory). ``action`` is (mode, started) for the current action. 'keys', 'mouse_cells' and
         'bungee_cells' are (r, g, b, alpha) music cells for the key canvas and
         peripherals; the follow-through flash still blends on top of them.
         """
@@ -270,6 +273,8 @@ class Glow:
             layer(edit_rest(brightness))
         if low_health:
             layer(heartbeat(now, brightness))
+        moment = moments.frame(now, history, action, brightness)
+        layer(moment['below'])
         shield_at = latest(history, 'shield_break')
         if shield_at is not None:
             layer(split(now - shield_at, brightness))
@@ -277,6 +282,9 @@ class Glow:
         elim_at = latest(history, 'elimination')
         if elim_at is not None:
             layer(comet(now - elim_at, brightness))
+        layer(moment['above'])
+        mouse_cells = {**mouse_cells, **moment['mouse']}
+        bungee_cells = {**bungee_cells, **moment['bungee']}
         out = {'underglow': {cell: (*(round(v) for v in value[:3]), value[3])
                              for cell, value in cells.items()},
                'mouse': None, 'bungee': None, 'keys': keys,

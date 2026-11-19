@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.26 — Match moments
+
+- New `runtime/moments.py`, driven by HUD notices and HUD bar changes the controller already records (no game memory):
+  - **Victory Royale:** 12 s of fireworks bursting around the underglow over a gold and rainbow swirl. The mouse twinkles gold and the Bungee cycles the rainbow.
+  - **Knocked down:** two red siren arcs rotate around the underglow. The mouse and Bungee fade red.
+  - **Eliminated:** the ring turns red and drains into the wrist-rest center over 3 s. The mouse and Bungee fade out with it.
+  - **Reboot:** mint light rises from the wrist rest to the top edge.
+  - **Healing and shields:** while an item is in use, the wrist rest fills left to right in its color over its use time (shields blue, heals green), with a soft tint rising behind it and a white glint when done. It draws above the low-health heartbeat so progress stays visible.
+  - **Reload:** magazine segments refill along the wrist rest in the weapon's rarity color.
+  - **Health damage:** a red vignette around the ring for about half a second.
+  - **Shield hit:** a blue ripple spreading from the center of the grid.
+- Manual previews of these events now also drive the underglow, mouse and Bungee.
+- Worst-case frame with every cue stacked: about 6 ms (inside the 33 ms tick).
+- Validation: 215 offline tests pass (13 new). Physical output needs confirmation on the hardware.
+
 ## 0.2.25 — Music / emote light show
 
 - New `runtime/music.py` director, driven only by the existing loopback-audio summary (bands, bass-onset pulse, energy, treble). No tempo or song guessing; nothing recorded.

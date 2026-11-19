@@ -39,10 +39,11 @@ It is driven through the Razer Chroma SDK. It infers game state only from the sc
 | `runtime/effects.py` | Event animations on the 6x22 key canvas, plus `device_pixels` resampling. |
 | `runtime/underglow.py` | CHROMA_CUSTOM2 (type 9) frame: `Color[8][24]` plus flagged `Key[6][22]`. `compose()` takes `(r,g,b)` to replace a cell or `(r,g,b,a)` to blend over it. |
 | `runtime/glow.py` | Underglow and wrist-rest cues: comet, shield split, storm creep, heartbeat, edit blueprint, DJ floor, and mouse→Bungee follow-through. |
+| `runtime/moments.py` | 0.2.26 match moments: victory fireworks, knocked siren, eliminated drain, reboot rise, heal/shield progress bar, reload segments, damage vignette, shield ripple. |
 | `runtime/music.py` | 0.2.25 music/emote director: kick rings, treble sparkles, wrist-rest VU, drops, rotating palettes, mouse level fill, Bungee band arcs, emote-wheel spinner. |
 | `runtime/server.py` | `razer-local` MCP server (stdio). |
 | `runtime/watchdog.py` | Hidden supervisor started by the Windows Startup shortcut. |
-| `tests/` | Offline unittest suite (202 tests at 0.2.25). |
+| `tests/` | Offline unittest suite (215 tests at 0.2.26). |
 | `workshop/` | Previews, catalogs and the build keypad map. |
 | `tools/` | Packaging, release and restart helpers. |
 

@@ -15,6 +15,10 @@ from gameplay import Gameplay
 from builds import BuildPad, MATERIALS
 from glow import Glow, follow, MOUSE_CELLS, BUNGEE_CELLS, LOW_HEALTH
 from music import apply_keys
+from moments import CONSUMABLE_CUES
+# Manual previews that also drive the underglow / peripheral cues.
+GLOW_PREVIEWS=frozenset(('elimination','shield_break','storm','dj','victory','downed','eliminated',
+                         'reboot','reload','damage','shield_hit'))|CONSUMABLE_CUES.keys()
 import keybinds
 from hud import Observer
 from output import LightingOutput
@@ -290,11 +294,12 @@ class App:
             self.mode=self.manual_mode
             pixels=frame(self.mode,now-self.started,self.audio.bands,self.brightness.get(),dj_background=self.dj_background.get(),dj_motion=self.audio.motion)
             # Previews of the underglow / peripheral cues for the events that have them.
-            if self.manual_mode in ('elimination','shield_break','storm','dj'):
+            if self.manual_mode in GLOW_PREVIEWS:
                 cue=self.glow.frame(now,self.brightness.get(),
                                     base=self.manual_mode if self.manual_mode in ('storm','dj') else 'idle',
-                                    history=[{'mode':self.manual_mode,'at':self.started}],
-                                    motion=self.audio.motion,bands=self.audio.bands)
+                                    history=[{'mode':self.manual_mode,'at':self.started,'rarity':'legendary'}],
+                                    motion=self.audio.motion,bands=self.audio.bands,
+                                    action=(self.manual_mode,self.started))
                 apply_keys(pixels,cue['keys'])
                 overrides=self.glow_overrides(cue,{})
         else:
@@ -330,7 +335,9 @@ class App:
                                 bands=self.audio.bands,
                                 build=self.build_pad.underglow(now,self.brightness.get()),
                                 placement=(placed[0],MATERIALS[placed[1]]) if placed else None,
-                                wheel_open=self.gameplay.picker_since is not None)
+                                wheel_open=self.gameplay.picker_since is not None,
+                                action=(self.gameplay.action.mode,self.gameplay.action.started)
+                                       if self.gameplay.action else None)
             apply_keys(pixels,cue['keys'])
             overrides=self.glow_overrides(cue,overrides)
         for r in range(6):
@@ -369,7 +376,7 @@ class App:
         self.detail.set(self.observer.status+'\n'+self.audio.status)
         if now-self.last_save>1:
             self.last_save=now
-            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.25','keyboard_extended':self.keyboard_extended,'chroma_app':dict(self.app_flags,problem=app_problem),'keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
+            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.26','keyboard_extended':self.keyboard_extended,'chroma_app':dict(self.app_flags,problem=app_problem),'keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
             tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2)); tmp.replace(STATE)
     def close(self):
         pause_for_session(ROOT, self.game_sessions)
