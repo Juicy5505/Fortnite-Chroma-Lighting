@@ -16,7 +16,7 @@ Cues (layered by glow.Glow.frame):
 - Healing / shields: the wrist rest fills left to right in the item colour over
   its use time, with a soft matching tint rising behind it; a white glint
   finishes the bar.
-- Reload: magazine segments refill along the wrist rest in the weapon's rarity.
+- Reload: a glint crosses a full wrist-rest magazine in the weapon's rarity.
 - Health damage: a red vignette on the ring that fades in about half a second.
 - Shield hit: a blue ripple spreading from the centre of the grid.
 """
@@ -24,13 +24,15 @@ from __future__ import annotations
 import colorsys
 import math
 
+from effects import HUD_HEALTH, HUD_SHIELD, RARITY_HUES, rarity_rgb
 from music import RING, ROWS, COLS, WRIST, CENTER, MOUSE_ROWS, MOUSE_COLS, \
     BUNGEE_ROWS, BUNGEE_COLS, WHITE, put, _clamp, _mix, _scaled, _noise
 
 GOLD = (255, 190, 40)
 RED = (255, 18, 12)
 MINT = (60, 255, 170)
-SHIELD_BLUE = (40, 120, 255)
+SHIELD_BLUE = HUD_SHIELD
+METER_SECONDS = 1.2
 
 VICTORY_SECONDS = 12.
 VICTORY_BURST_EVERY = .45     # A new firework about twice a second.
@@ -59,13 +61,9 @@ CONSUMABLE_CUES = {
     'food': (1.5, (255, 170, 120)),
 }
 
-RARITY_HUES = {'common': 0., 'uncommon': .33, 'rare': .61, 'epic': .77,
-               'legendary': .085, 'mythic': .14, 'exotic': .48}
-
-
 def rarity_color(rarity):
     if rarity in RARITY_HUES and rarity != 'common':
-        return tuple(round(v * 255) for v in colorsys.hsv_to_rgb(RARITY_HUES[rarity], .95, 1.))
+        return rarity_rgb(rarity, 1., 1.)
     return (230, 230, 230)
 
 
@@ -79,6 +77,21 @@ def _ring_distance(i, j):
 
 
 # ----------------------------------------------------------------- underglow
+
+REBOOT_PROMPT = (237, 255, 255)
+
+
+def reboot_beacon(age, brightness=1.):
+    """Two outward pulses along the wrist rest while the reboot prompt is visible."""
+    cells = {}
+    phase = age % 2.4
+    for column in range(COLS):
+        distance = abs(column - CENTER) / CENTER
+        strength = max(max(0., 1 - abs(phase - start - .75 * distance) / .17)
+                       for start in (.12, .52))
+        put(cells, (WRIST, column), _scaled(REBOOT_PROMPT, brightness), .08 + .92 * strength)
+    return cells
+
 
 def victory(age, brightness=1.):
     """Fireworks around the ring over a slow gold/rainbow swirl."""
@@ -180,19 +193,41 @@ def heal_bar(mode, age, brightness=1.):
 
 
 def reload_bar(age, rarity, brightness=1.):
-    """Magazine segments refill left to right in the weapon's rarity colour."""
+    """The confirmed magazine lights immediately, then a glint crosses the segments."""
     if not 0 <= age < RELOAD_SECONDS:
         return {}
     cells = {}
     rgb = _scaled(rarity_color(rarity), brightness)
     width = COLS / RELOAD_SEGMENTS
-    lit = age / (RELOAD_SECONDS * .7) * RELOAD_SEGMENTS
+    head = age / RELOAD_SECONDS * RELOAD_SEGMENTS
     fade = min(1., (RELOAD_SECONDS - age) / (RELOAD_SECONDS * .3))
     for c in range(COLS):
         segment = int(c / width)
         gap = (c + 1) % round(width) == 0          # A dark notch between segments.
-        level = _clamp(lit - segment) * fade * (.25 if gap else .9)
+        glint = max(0., 1 - abs(segment - head))
+        level = (.68 + .30 * glint) * fade * (.25 if gap else 1.)
         put(cells, (WRIST, c), rgb, level)
+    return cells
+
+
+def impact_meter(age, mode, change, brightness):
+    """Hold the remaining HUD bar while the lost portion recedes toward its edge."""
+    if not 0 <= age < METER_SECONDS or not change:
+        return {}
+    before, after = change
+    if not 0 <= after < before <= 100:
+        return {}
+    rgb = HUD_HEALTH if mode == 'damage' else HUD_SHIELD
+    remaining = COLS * after / 100
+    trail = remaining + COLS * (before - after) / 100 * max(0., 1 - age / .45)
+    fade = min(1., (METER_SECONDS - age) / .35)
+    cells = {}
+    for col in range(COLS):
+        filled = _clamp(remaining - col)
+        lost = _clamp(trail - col) - filled
+        put(cells, (WRIST, col), _scaled(rgb, brightness), .85 * fade * filled)
+        if lost > 0:
+            put(cells, (WRIST, col), _scaled(_mix(rgb, WHITE, .65), brightness), fade * lost)
     return cells
 
 
@@ -291,6 +326,10 @@ def frame(now, history=(), action=None, brightness=1.):
     at, _ = latest_event(history, 'damage')
     if at is not None:
         layer(above, vignette(now - at, brightness))
+    hits = (entry for entry in history or () if entry.get('mode') in ('damage', 'shield_hit', 'shield_break'))
+    hit = max(hits, key=lambda entry: entry['at'], default=None)
+    if hit:
+        layer(above, impact_meter(now - hit['at'], hit['mode'], hit.get('stat_change'), brightness))
     at, _ = latest_event(history, 'downed')
     if at is not None:
         layer(above, siren(now - at, brightness))

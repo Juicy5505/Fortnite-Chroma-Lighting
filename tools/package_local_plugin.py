@@ -46,7 +46,8 @@ def main():
     if args.sync_local:
         candidates = [
             ROOT.parent / 'plugin-package' / 'fortnite-chroma',
-            Path.home() / '.codex/plugins/cache/razer-local/fortnite-chroma/0.1.0',
+            Path.home() / '.codex/plugins/cache/razer-local/fortnite-chroma' / version,
+            Path.home() / '.claude/plugins/cache/razer-local/fortnite-chroma' / version,
         ]
         for target in candidates:
             if not target.is_dir():

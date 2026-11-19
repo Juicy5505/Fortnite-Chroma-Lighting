@@ -131,7 +131,7 @@ class EffectsTests(unittest.TestCase):
         view={'current':5,'slots':{1:'mythic',2:'legendary',3:'rare',4:'legendary',5:'epic'},
               'previous':(4,'legendary'),'next':(1,'mythic')}
         keys,mouse=slot_overlay(view,0.,1.)
-        self.assertGreaterEqual(min(max(rgb) for rgb in keys.values()),198)
+        self.assertGreaterEqual(min(max(rgb) for rgb in keys.values()),round(.78 * 238))
         bg=compose('idle',0.,brightness=1,equipped_rarity='epic')
         self.assertGreater(min(max(rgb) for rgb in keys.values()),max(max(rgb) for row in bg for rgb in row))
         self.assertFalse(set(MOUSE_PREVIOUS)&set(MOUSE_NEXT))

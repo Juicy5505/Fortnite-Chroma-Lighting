@@ -320,6 +320,12 @@ def parse_hud(sequence, observed, center, item_text, stats_text, bars=None,
         ('victory',r'\bvictory royale\b'),('eliminated',r'\byou placed\b|\beliminated by\b'),
         ('downed',r'\byou are down\b|\bknocked down\b'),('elimination',r'\beliminated\s+[a-z]'),
         ('reboot',r'\brebooting\b')) if re.search(pattern,center)),None)
+    banner = normalize(spectator_text)
+    eliminated = bool(re.search(r'\beliminated by\b', banner))
+    watching = bool(re.search(r'\bspectating\b', banner))
+    reboot_wait = bool(re.search(r'\bwaiting to be rebooted\b', center)
+                       or (eliminated and re.search(r'\breboot\b', center))
+                       or (watching and re.search(r'\breboot card\b', center)))
     return Hud(sequence=sequence,observed=observed,in_match=in_match,menu=menu,item=item,weapon=weapon,
                rarity=rarity if selection else None,rarity_confidence=confidence if selection else 0.,
                selection=selection,ammo=ammo,health=values.get('health'),shield=values.get('shield'),
@@ -327,7 +333,8 @@ def parse_hud(sequence, observed, center, item_text, stats_text, bars=None,
                emote=bool(re.search(r'\b(stop emoting|stop emote|cancel emote)\b',lower+' '+center)),
                notice=notice,capture_ms=capture_ms,slot=slot if selection else None,
                slot_scan=tuple(slot_scan) if selection else (),
-               spectating=not menu and bool(re.search(r'\bspectating\b', normalize(spectator_text))),
+               spectating=not menu and watching,
+               reboot_wait=not menu and reboot_wait,
                edit_mode=not menu and edit_context(center),
                edit_grid=edit_scan[0] if edit_context(center) and not menu else 0,
                edit_cells=tuple(edit_scan[1]) if edit_context(center) and not menu else (),

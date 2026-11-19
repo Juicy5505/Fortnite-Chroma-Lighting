@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "status": "runtime 0.2.26; offline tests passed; live screen and hardware calibration pending",
+  "status": "runtime 0.2.27; offline tests passed; live screen and hardware calibration pending",
   "keyboard": "Razer Huntsman Elite (installed SDK metadata)",
   "layout": "ANSI numpad; confirm physical legends if different",
   "canvas": "17-key numpad; media controls illustrated but excluded from build overlay",

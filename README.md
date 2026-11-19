@@ -1,6 +1,6 @@
 # Fortnite Chroma Lighting
 
-Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.26** combines held weapon rarity colors, hotbar keys, mouse neighbors, Huntsman Elite underglow and wrist-rest cues, a Mouse Bungee V3 Chroma ring, consumables, match-moment cues (Victory Royale fireworks, knocked siren, healing bar, reload, damage) and an audio-reactive emote light show (kick rings, VU wrist rest, drops, rotating palettes).
+Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.27** combines held weapon rarity colors, hotbar keys, mouse neighbors, Huntsman Elite underglow and wrist-rest cues, a Mouse Bungee V3 Chroma ring, consumables, match-moment cues (Victory Royale fireworks, knocked siren, healing bar, reload, damage) and an audio-reactive emote light show (kick rings, VU wrist rest, drops, rotating palettes).
 
 On confirmed placement, the numpad wall rises in rows, the stairs climb diagonally, the floor fills from 4 to 6, and the cone closes at 8. The material shimmer flashes as it locks in, then fades into the held blueprint when you keep the same piece selected. A held blueprint has a slow scanline across its interior and pulses when you place. Each confirmed placement sweeps its material across the keyboard underglow, and quick chains fill a combo meter along the wrist rest. [Play the numpad preview](workshop/build-renderer-preview.html).
 
@@ -38,9 +38,15 @@ For the Bungee V3 Chroma, the eight physical LEDs use Razer's installed matrix: 
 
 Uncommon is green, Rare blue, Epic purple, Legendary orange, Mythic golden yellow and Exotic turquoise. Common or unknown items use neutral white; pickaxe uses dim white. Learned occupied neighbors wrap through the pickaxe and skip empty slots. Ambiguous or unrecognized tiles may remain unknown.
 
+## Gameplay palette
+
+The health and shield bars use `#2DB635` and `#0791DC`. The quickbar, held-item accents and magazine use the recorded uncommon `#6EBE14`, rare `#19A9EE`, epic `#C85CF7` and exotic `#21E6BE`. On a numeric hit, the wrist rest shows the remaining bar and the lost portion recedes over 0.45 seconds. A confirmed refill lights the full wrist-rest magazine immediately, followed by a 0.70-second glint.
+
 ## Effects and detection
 
 The catalog has **46 renderer effects**. Six weapon classes across seven rarities give **42 class/rarity combinations**. Automatic coverage includes weapon fire, pickaxe swings, supported healing/shield items, damage, shield break, storm, emote DJ and recognized result cues. Reload completion now sends a rising magazine sweep in the held rarity, shield break scatters moving cyan shards, and elimination sends a gold comet across the keyboard. Reload detection reports an observed magazine refill, not the start of a reload. Build-piece silhouettes use local piece bindings; edit masks use visible grid cells, and material shimmer requires a resource decrease after a placement input. Movement uses local keybind inference.
+
+The emote picker follows the recorded charcoal wheel (#2F3030) and white glyphs (#FCFDFD). After elimination, a visible reboot prompt sends two ice-white (#EDFFFF) pulses outward on the wrist rest. The beacon ends with the prompt.
 
 Detection uses visible English HUD pixels and ordinary local input. Keybinds are read from Fortnite settings. This is inference rather than a native game event feed. Capture was calibrated at 1920×1080; rarity tests also cover scaled 1440p tiles. Other resolutions, HUD scales, languages and modes need validation. A catalog entry does not guarantee automatic detection of every corresponding mechanic.
 

@@ -11,6 +11,21 @@ class Effect:
     pattern: str
     duration: float = 0
 
+# Median RGB from the recorded HUD bar interiors and inventory tile footers.
+HUD_HEALTH = (45, 182, 53)
+HUD_SHIELD = (7, 145, 220)
+HUD_RARITY = {
+    'uncommon': (110, 190, 20),
+    'rare': (25, 169, 238),
+    'epic': (200, 92, 247),
+    'exotic': (33, 230, 190),
+}
+HUD_SHIELD_HSV = colorsys.rgb_to_hsv(*(v / 255 for v in HUD_SHIELD))
+HUD_HSV = {name: colorsys.rgb_to_hsv(*(v / 255 for v in rgb))
+           for name, rgb in HUD_RARITY.items()}
+RARITY_HUES = {'common': 0., 'legendary': .085, 'mythic': .14,
+               **{name: hsv[0] for name, hsv in HUD_HSV.items()}}
+
 EFFECTS = {
     'idle': Effect('Island idle - blue violet tide', .56, 'idle'),
     'mini': Effect('Mini shield - cyan bubbles', .49, 'bubble', 2.5),
@@ -52,8 +67,7 @@ EFFECTS = {
     'interact': Effect('Interact - gold ripple', .14, 'ripple', 1.2),
     'reboot': Effect('Reboot - mint fill', .39, 'fill', 8),
     **{f'rarity_{name}': Effect(f'Loot rarity - {name}', hue, 'rarity', 1)
-       for name,hue in [('common',0),('uncommon',.33),('rare',.61),('epic',.77),
-                        ('legendary',.085),('mythic',.14),('exotic',.48)]},
+       for name,hue in RARITY_HUES.items()},
 }
 MODES = tuple(EFFECTS)
 
@@ -69,7 +83,6 @@ def visible_event(text):
                         r'\b(?:apples?|bananas?|coconuts?|mushrooms?|peppers?|cabbages?|meat)\b')]
     return next((mode for mode,pattern in patterns if re.search(pattern,text)),None)
 
-RARITY_HUES = {'common':0.,'uncommon':.33,'rare':.61,'epic':.77,'legendary':.085,'mythic':.14,'exotic':.48}
 # Weapon-class shapes. Gameplay passes the equipped rarity, or 'unknown' when it
 # is not yet stable (neutral white). A catalog preview passes None and keeps the
 # effect's own signature hue.
@@ -79,7 +92,7 @@ def weapon_color(mode, rarity, hue, sat):
     if mode not in WEAPON_MODES or rarity is None:
         return hue, sat
     if rarity in RARITY_HUES and rarity != 'common':
-        return RARITY_HUES[rarity], sat
+        return RARITY_HUES[rarity], min(sat, HUD_HSV.get(rarity, (0., 1., 1.))[1])
     return hue, 0.
 
 def frame(mode, elapsed, bands=None, brightness=.65, rarity=None, *, dj_background=True, dj_motion=None):
@@ -210,8 +223,8 @@ def frame(mode, elapsed, bands=None, brightness=.65, rarity=None, *, dj_backgrou
                 # reach their rarity color within about one frame.
                 if p=='burst': sat=min(.95,t*(25 if mode in WEAPON_MODES else 6))
                 if mode=='shield_hit':
-                    hue=.55+.06*progress
-                    sat=.6+.35*progress
+                    hue, sat, peak = HUD_SHIELD_HSV
+                    value *= peak
                 elif mode=='shotgun':
                     # Pellet spread: scattered sparks across the board, not one ring.
                     pellet=max(0.,math.sin(c*3.1+r*2.3)*math.sin(c*1.7-r*3.9))**6
@@ -245,6 +258,11 @@ def frame(mode, elapsed, bands=None, brightness=.65, rarity=None, *, dj_backgrou
             elif p=='rarity':
                 sat=.02 if mode=='rarity_common' else .95
                 value=.65
+            tint = mode[7:] if p == 'rarity' else rarity
+            if tint in HUD_HSV and (mode in WEAPON_MODES or p in ('rarity', 'magazine') or mode == 'fire'):
+                hue, saturation, peak = HUD_HSV[tint]
+                sat = min(sat, saturation)
+                value *= peak
             rgb=colorsys.hsv_to_rgb(hue,sat,max(0,min(1,value))*brightness)
             line.append(tuple(round(v*255) for v in rgb))
         result.append(line)
@@ -373,6 +391,9 @@ def bungee_overlay(view, brightness=.65):
 
 def rarity_rgb(rarity, value, brightness):
     """Rarity color at a relative value; the pickaxe and common items are dim white."""
+    if rarity in HUD_RARITY:
+        level = max(0., min(1., value)) * max(0., min(1., brightness))
+        return tuple(round(v * level) for v in HUD_RARITY[rarity])
     if rarity == 'pickaxe':
         hue,sat,value = 0.,0.,value*.45
     elif rarity in RARITY_HUES and rarity != 'common':

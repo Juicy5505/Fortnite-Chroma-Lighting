@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fortnite-chroma",
-  "version": "0.2.26",
+  "version": "0.2.27",
   "description": "Local Razer Chroma diagnostics and a custom Fortnite lighting controller.",
   "author": {
     "name": "Alex"

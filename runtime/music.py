@@ -256,15 +256,19 @@ def quiet_glow(now, colors, brightness=1.):
     return cells
 
 
+WHEEL_PLATE = (47, 48, 48)
+WHEEL_GLYPH = (252, 253, 253)
+
+
 def wheel_spinner(now, colors, brightness=1.):
     """Emote wheel open: a bright segment chases around the underglow like the wheel."""
     cells = {}
     head = (now / WHEEL_PERIOD % 1.) * len(RING)
     for i, cell in enumerate(RING):
         behind = (head - i) % len(RING)
-        put(cells, cell, _scaled(colors[0], brightness), .08)
+        put(cells, cell, _scaled(WHEEL_PLATE, brightness), .65)
         if behind <= 8:
-            put(cells, cell, _scaled(_mix(colors[1], WHITE, max(0., 1 - behind) * .5), brightness),
+            put(cells, cell, _scaled(WHEEL_GLYPH, brightness),
                 (1 - behind / 8) ** 1.5 * .85)
     return cells
 

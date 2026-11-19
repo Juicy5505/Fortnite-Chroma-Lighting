@@ -165,7 +165,7 @@ class GameplayTests(unittest.TestCase):
         self.assertTrue(all(r==g==b for row in unknown for r,g,b in row))
         epic=frame('fire',.15,brightness=1,rarity='epic')
         peak=max((pixel for row in epic for pixel in row),key=max)
-        self.assertGreater(peak[2],peak[1]*3)
+        self.assertAlmostEqual(peak[2] / peak[1], 247 / 92, delta=.05)
 
 
 class HudTests(unittest.TestCase):

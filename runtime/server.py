@@ -13,7 +13,9 @@ import uuid
 import winreg
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
-from effects import EFFECTS, frame, compose, slot_overlay, bungee_overlay, held_rarity
+from effects import HUD_HEALTH, HUD_SHIELD, HUD_RARITY, EFFECTS, frame, compose, slot_overlay, bungee_overlay, held_rarity
+from music import WHEEL_PLATE, WHEEL_GLYPH
+from moments import REBOOT_PROMPT
 from gameplay import Gameplay
 from sdk import Chroma, DEVICES
 from layouts import device_layouts
@@ -146,7 +148,10 @@ async def razer_name_custom_app() -> dict:
 @mcp.tool(annotations=READ)
 def razer_list_effects() -> dict:
     """Return the complete effect catalog, durations in seconds, native device geometries, and exact event-detection limits. A listed effect is not automatically detected gameplay."""
-    return {'effects':{name:asdict(effect) for name,effect in EFFECTS.items()},'device_targets':list(DEVICES),
+    return {'catalog_version':(Path(__file__).resolve().parents[1] / 'VERSION').read_text().strip(),
+            'hud_rgb':{'health':HUD_HEALTH, 'shield':HUD_SHIELD, 'rarities':HUD_RARITY,
+                       'wheel_plate':WHEEL_PLATE, 'wheel_glyph':WHEEL_GLYPH, 'reboot_prompt':REBOOT_PROMPT},
+            'effects':{name:asdict(effect) for name,effect in EFFECTS.items()},'device_targets':list(DEVICES),
             'detection':{
                 'provider':'foreground local HUD + input inference, not native Fortnite telemetry',
                 'storm':'specific English in-storm warning; fresh observations only; burst overlays return to purple while the cue remains visible',
@@ -159,7 +164,9 @@ def razer_list_effects() -> dict:
                 'dj':'emote keybinds (Locker emote 1-8, Replay Last Emote, or the emote wheel plus a click or hold-release) or a visible stop-emote cue start the real system-output audio FFT; movement, clicks, build/jump/slot keys or 90 s end it; input inference, not emote telemetry',
                 'quickbar':'keys 1-5 show slot rarities learned from unselected tile colors (two matching scans) and the stable selected rarity; the mouse front shows the previous slot, its center the held item, and the rear the next; the bungee keeps previous/held/next steady across its full left arc/front center/full right arc, skipping empty slots and wrapping through the pickaxe; common and empty tiles read as unknown',
                 'other_actions':'build/edit/sprint/jump/slide/interact use local keybind inference; weakpoint/glide/swim/vehicle and standalone rarity swatches are manual previews only',
-                'calibration':'synthetic policy/geometry tests passed; full-match detection and physical LED timing require validation'},
+                'calibration':'health, shield, four quickbar rarities, wheel plate and glyphs, and reboot prompt sampled from local recorded gameplay; storm interior and material colors remain provisional',
+                'reboot_wait':'fresh center reboot prompt with elimination or spectator banner, or explicit waiting-to-be-rebooted text; paired wrist-rest pulses',
+                'impact_meter':'numeric loss draws remaining health or shield on the wrist rest; the lost portion recedes over 0.45 seconds'},
             'privacy':'screen crops processed locally; output audio loopback only; no microphone, game memory access, injection, or stored screenshots/audio',
             'physical_verified':False}
 

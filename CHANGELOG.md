@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.27 — Gameplay palette and wrist-rest feedback
+
+- Matched health, shield and four inventory rarities to locally sampled HUD pixels. The MCP effect catalog exposes the measured RGB values.
+- Numeric damage leaves a receding health or shield trail on the wrist rest. A confirmed magazine refill lights all eight segments immediately and sends a glint across them.
+- The emote picker uses the recorded charcoal ring and white glyph colors. A reboot prompt after elimination starts a pair of pale pulses from the middle of the wrist rest.
+- Added storyboard examples of both meters, including the recorded 100 to 97 health change. Peripheral previews now include follow-through flashes.
+
 ## 0.2.26 — Match moments
 
 - New `runtime/moments.py`, driven by HUD notices and HUD bar changes the controller already records (no game memory):

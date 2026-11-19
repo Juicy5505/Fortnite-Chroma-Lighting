@@ -49,6 +49,7 @@ class Hud:
     edit_cells: tuple = ()       # row-major retained=True, removed=False, unknown=None
     edit_confidence: float = 0.
     resources: tuple = ()        # visible wood/brick/metal counts, else unknown
+    reboot_wait: bool = False
 
 @dataclass
 class Action:
@@ -89,11 +90,14 @@ class Gameplay:
         self.picker_held = False
         self.swallow_click = False
 
-    def trigger(self, mode, now, duration, priority, evidence, rarity=None):
+    def trigger(self, mode, now, duration, priority, evidence, rarity=None, *, stat_change=None):
         if self.action and now < self.action.until and self.action.priority > priority:
             return
         self.action = Action(mode,now,now+duration,priority,evidence,rarity)
-        self.history = (self.history + [dict(mode=mode,evidence=evidence,rarity=rarity,at=round(now,3))])[-16:]
+        event = dict(mode=mode, evidence=evidence, rarity=rarity, at=round(now, 3))
+        if stat_change is not None:
+            event['stat_change'] = stat_change
+        self.history = (self.history + [event])[-16:]
 
     def update(self, hud, now):
         if hud.sequence == self.hud.sequence or now-hud.observed > 1.8 or hud.observed > now:
@@ -140,10 +144,12 @@ class Gameplay:
         continuous = previous.in_match and not previous.menu and 0 < hud.observed-previous.observed < 1.8
         if continuous:
             if hud.health is not None and previous.health is not None and hud.health < previous.health:
-                self.trigger('damage',now,.55,80,'HUD health decreased')
+                self.trigger('damage',now,.55,80,'HUD health decreased',
+                             stat_change=(previous.health, hud.health))
             if hud.shield is not None and previous.shield is not None and hud.shield < previous.shield:
                 broken = hud.shield == 0 and previous.shield > 0
-                self.trigger('shield_break' if broken else 'shield_hit',now,1 if broken else .5,85 if broken else 75,'HUD shield decreased')
+                self.trigger('shield_break' if broken else 'shield_hit',now,1 if broken else .5,85 if broken else 75,'HUD shield decreased',
+                             stat_change=(previous.shield, hud.shield))
             if same_selection and hud.weapon and not self.input_blocked and hud.ammo is not None and previous.ammo is not None:
                 if hud.ammo < previous.ammo and now-self.last_swing > .11:
                     mode, rarity = fire_effect(hud.weapon,self.stable_rarity)

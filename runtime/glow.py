@@ -19,7 +19,7 @@ CENTER = (COLS - 1) / 2
 
 GOLD = (255, 190, 40)
 CRACK = (225, 250, 255)
-CYAN = (40, 225, 255)
+CYAN = moments.SHIELD_BLUE
 HEART = (255, 16, 24)
 BLUEPRINT = (0xA7, 0xB4, 0xD1)   # Same whitish blue as the held numpad blueprint.
 
@@ -219,6 +219,7 @@ class Glow:
         self.storm_since = None
         self.storm_seen = None
         self.music = music.MusicDirector()
+        self.reboot_since = None
 
     def storm_state(self, active, now):
         if active:
@@ -236,7 +237,7 @@ class Glow:
 
     def frame(self, now, brightness=1., *, base='idle', history=(), low_health=False,
               editing=False, motion=None, bands=None, build=None, placement=None,
-              wheel_open=False, action=None):
+              wheel_open=False, action=None, reboot_wait=False):
         """Return {'underglow': cells, 'mouse': (rgb, alpha) | None, 'bungee': ...,
         'keys': cells, 'mouse_cells': cells, 'bungee_cells': cells}.
 
@@ -271,6 +272,12 @@ class Glow:
             layer(music.wheel_spinner(now, self.music.colors(now), brightness))
         if editing:
             layer(edit_rest(brightness))
+        if reboot_wait:
+            if self.reboot_since is None:
+                self.reboot_since = now
+            layer(moments.reboot_beacon(now - self.reboot_since, brightness))
+        else:
+            self.reboot_since = None
         if low_health:
             layer(heartbeat(now, brightness))
         moment = moments.frame(now, history, action, brightness)
