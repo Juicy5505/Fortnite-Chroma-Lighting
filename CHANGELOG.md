@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.22 — Construction follows the numpad shape
+
+- Walls rise in rows, stairs climb from lower left to upper right, floors fill from 4 through 5 to 6, and cones close from the base corners to the peak on 8.
+- Wood, brick and metal shimmer within the placed silhouette. When the same piece is still held, the final 190 ms blend into the whitish-blue outline and dimmer interior.
+- The interactive keypad preview includes all twelve construction animations from the runtime renderer.
+
 ## 0.2.21 — Automatic game activation and combat motion
 
 - Setup installs and immediately starts a hidden per-user watcher. It launches the renderer when Fortnite appears, including loading/background windows, and recovers a closed or crashed renderer without killing hung processes.

@@ -24,6 +24,18 @@ def color(rgb, scale):
     return tuple(round(max(0,min(255,c*scale))) for c in rgb)
 
 
+def construction_stage(piece, row, col):
+    """Position along the construction path, from the first key to the last."""
+    height = (5-row)/4
+    if piece == 'floor':
+        return (col-18)/2  # 4 across the center panels to 6.
+    if piece == 'cone':
+        return (4-row)*.4 + (1-abs(col-19))*.2  # Base corners to the peak.
+    if piece == 'stair':
+        return .5*(height + (col-18)/3)
+    return height  # Wall courses rise across the full rectangle.
+
+
 class BuildPad:
     def __init__(self):
         self.piece = None
@@ -187,19 +199,20 @@ class BuildPad:
         if self.placed:
             elapsed = max(0,now-self.placed['at'])
             if elapsed < PLACEMENT_SECONDS:
-                material = MATERIALS[self.placed['material']]
+                kind = self.placed['material']
+                material = MATERIALS[kind]
+                piece = self.placed['piece']
                 progress = elapsed/PLACEMENT_SECONDS
+                # Only blend to a blueprint that the player is still holding.
+                blend = max(0., (progress-.80)/.20) if self.active and self.piece == piece else 0.
                 for key in self.placed['keys']:
                     row,col = KEYS[key]
                     height = (5-row)/4
                     x = (col-18)/3
-                    kind = self.placed['material']
-                    # Wood erects staggered planks; brick rises in courses;
-                    # metal sweeps diagonally. These are art timings, not
-                    # measurements of Fortnite's construction duration.
-                    threshold = (height*.56+x*.14 if kind == 'wood' else
-                                 height*.64+((row+col)%2)*.06 if kind == 'brick' else
-                                 height*.45+x*.25)
+                    stagger = (x*.12 if kind == 'wood' else
+                               ((row+col)%2)*.06 if kind == 'brick' else
+                               (height+x)*.07)
+                    threshold = construction_stage(piece,row,col)*.56 + stagger
                     filled = progress >= threshold
                     rgb = material if filled else BLUE
                     intensity = .72 if filled else .35
@@ -211,7 +224,12 @@ class BuildPad:
                     if glint:
                         rgb = tuple(round(c*(1-.45*glint)+255*.45*glint) for c in material)
                         intensity += .28*glint
-                    out[(row,col)] = color(rgb,intensity*brightness)
+                    lit = color(rgb,intensity*brightness)
+                    if blend:
+                        level = 1. if key in SHAPES[piece]['outline'] else .26
+                        target = color(BLUE,level*brightness)
+                        lit = tuple(round(a+(b-a)*blend) for a,b in zip(lit,target))
+                    out[(row,col)] = lit
                 return out
         shape = SHAPES.get(self.piece) if self.active else None
         if shape:

@@ -245,6 +245,31 @@ class BuildPadTests(unittest.TestCase):
                                  self.held_pixels(piece,PLACEMENT_SECONDS))
             self.assertEqual(len(set(signatures)),3)
 
+    def test_material_arrives_in_shape_order_and_returns_to_held_blueprint(self):
+        from builds import MATERIALS, PLACEMENT_SECONDS, color
+        paths = {'floor': ('NUMPAD4','NUMPAD5','NUMPAD6'),
+                 'stair': ('NUMPAD0','NUMPAD5','NUMPAD_SUBTRACT'),
+                 'wall': ('NUMPAD0','NUMPAD4','NUMLOCK'),
+                 'cone': ('NUMPAD1','NUMPAD5','NUMPAD8')}
+        for piece, path in paths.items():
+            for kind in MATERIALS:
+                with self.subTest(piece=piece, material=kind):
+                    pad = BuildPad()
+                    pad.active, pad.piece = True, piece
+                    pad.placed = dict(at=0, piece=piece, keys=shape_keys(piece), material=kind)
+                    frames = [pad.overlay(i*PLACEMENT_SECONDS/100) for i in range(101)]
+                    arrival = [next(i for i, frame in enumerate(frames)
+                                    if frame[KEYS[key]] != color(BLUE,.35)) for key in path]
+                    self.assertLess(arrival[0],arrival[1])
+                    self.assertLess(arrival[1],arrival[2])
+                    for key in shape_keys(piece):
+                        coord = KEYS[key]
+                        target = frames[-1][coord]
+                        distances = [sum(abs(a-b) for a,b in zip(frames[i][coord],target))
+                                     for i in (90,97,99)]
+                        self.assertGreater(distances[0], distances[1])
+                        self.assertGreaterEqual(distances[1], distances[2])
+
     def held_pixels(self,piece,now):
         pad=BuildPad()
         pad.active=True

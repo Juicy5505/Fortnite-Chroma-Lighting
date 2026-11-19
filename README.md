@@ -1,6 +1,8 @@
 # Fortnite Chroma Lighting
 
-Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.21** combines held weapon rarity colors, hotbar keys, mouse neighbors, a Mouse Bungee V3 Chroma ring, consumables and audio-reactive emotes.
+Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.22** combines held weapon rarity colors, hotbar keys, mouse neighbors, a Mouse Bungee V3 Chroma ring, consumables and audio-reactive emotes.
+
+On confirmed placement, the numpad wall rises in rows, the stairs climb diagonally, the floor fills from 4 to 6, and the cone closes at 8. The material shimmer fades into the held blueprint when you keep the same piece selected. [Play the numpad preview](workshop/build-renderer-preview.html).
 
 ## Install
 
