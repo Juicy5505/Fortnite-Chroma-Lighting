@@ -45,7 +45,7 @@ It is driven through the Razer Chroma SDK. It infers game state only from the sc
 | `runtime/watchdog.py` | Hidden supervisor started by the Windows Startup shortcut. |
 | `tests/` | Offline unittest suite (215 tests at 0.2.26). |
 | `workshop/` | Previews, catalogs and the build keypad map. |
-| `tools/` | Packaging, release and restart helpers. |
+| `tools/` | Packaging, release and restart helpers. `tools/storyboard.py` renders `workshop/storyboard.html` from the real cue code (`render(names)` is also used by the agent app). `tools/watch_screen.py` is the owner-requested gameplay screen watch (frames go to `%TEMP%ortnite-chroma-watch`, never the repo; delete them after review). |
 
 ## Commands
 
@@ -71,7 +71,7 @@ The MCP server is defined in `.mcp.json`, which is gitignored. It runs:
 - **Physical LEDs need Alex's eyes.**
   - A zero SDK return code, a changing frame hash, a passing test or a live heartbeat is not proof of visible lighting.
   - Never claim LEDs changed. State exactly what was and was not verified.
-- **No game memory reads, injection or game input automation.** Screen and audio data stay in RAM.
+- **No game memory reads, injection or game input automation.** Screen and audio data stay in RAM. The one exception is `tools/watch_screen.py`, run only when Alex asks for a gameplay watch; delete its frames after review and never commit or upload them.
 - **Razer configuration:**
   - Don't edit the live Synapse or Chroma Studio databases.
   - Change Chroma Apps only through the backed-up `razer_*` tools.

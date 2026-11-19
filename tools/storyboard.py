@@ -91,26 +91,41 @@ def device_cells(cue, device):
     return cells
 
 
-def render():
+def render(names=None):
+    """HTML for every cue, or only the cue titles in ``names`` (case-insensitive)."""
+    wanted = {n.lower() for n in names} if names else None
     rows = []
     for title, caption, times, kwargs in CUES:
-        g = glow.Glow()
-        frames = []
-        # Step the director through time so stateful cues (storm, music) evolve.
-        t = 0.
-        for target in times:
-            while t < target:
-                g.frame(t, **kwargs(t))
-                t = round(t + .033, 3)
-            cue = g.frame(target, **kwargs(target))
-            frames.append(
-                f'<figure><figcaption>{target:.2f} s</figcaption>'
-                f'{grid(8, 24, cue["underglow"], 9, "kb")}'
-                f'<div class="per">{grid(9, 7, device_cells(cue, "mouse"), 6, "ms")}'
-                f'{grid(5, 3, device_cells(cue, "bungee"), 8, "bg")}</div></figure>')
+        if wanted is not None and title.lower() not in wanted:
+            continue
+        frames = [figure(cue, at) for at, cue in frames_for(kwargs, times)]
         rows.append(f'<section><h2>{html.escape(title)}</h2><p>{html.escape(caption)}</p>'
                     f'<div class="row">{"".join(frames)}</div></section>')
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
+    return PAGE.format(rows=''.join(rows))
+
+
+def frames_for(kwargs, times):
+    """[(t, glow frame)] at each time, stepping the cue state through time."""
+    g = glow.Glow()
+    out = []
+    # Step the director through time so stateful cues (storm, music) evolve.
+    t = 0.
+    for target in times:
+        while t < target:
+            g.frame(t, **kwargs(t))
+            t = round(t + .033, 3)
+        out.append((target, g.frame(target, **kwargs(target))))
+    return out
+
+
+def figure(cue, at):
+    return (f'<figure><figcaption>{at:.2f} s</figcaption>'
+            f'{grid(8, 24, cue["underglow"], 9, "kb")}'
+            f'<div class="per">{grid(9, 7, device_cells(cue, "mouse"), 6, "ms")}'
+            f'{grid(5, 3, device_cells(cue, "bungee"), 8, "bg")}</div></figure>')
+
+
+PAGE = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lighting Storyboard</title><style>
 :root{{color-scheme:dark}}body{{margin:0;padding:24px 16px;background:#0b0d12;color:#d9dde6;
@@ -127,7 +142,7 @@ border:1px solid #232937;border-radius:8px;padding:8px}}figcaption{{font:12px ui
 <p class="lead">Frames rendered by the controller's own cue code: keyboard underglow and wrist rest
 (8x24, bottom row = wrist rest), then the mouse (front at top) and the Mouse Bungee (left, center,
 right arcs). Ambient key colors are omitted. This previews frame data only, not physical LEDs.</p>
-{"".join(rows)}</body></html>'''
+{rows}</body></html>'''
 
 
 if __name__ == '__main__':
