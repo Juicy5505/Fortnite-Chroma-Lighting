@@ -4,6 +4,12 @@ Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0
 
 On confirmed placement, the numpad wall rises in rows, the stairs climb diagonally, the floor fills from 4 to 6, and the cone closes at 8. The material shimmer flashes as it locks in, then fades into the held blueprint when you keep the same piece selected. A held blueprint has a slow scanline across its interior and pulses when you place. Each confirmed placement sweeps its material across the keyboard underglow, and quick chains fill a combo meter along the wrist rest. [Play the numpad preview](workshop/build-renderer-preview.html).
 
+## Gameplay lighting preview
+
+![Animated controller output for the reboot beacon, emote wheel, magazine refill, shield loss and health loss](workshop/hud-cues.gif)
+
+Each grid shows the Huntsman underglow with the wrist rest along the bottom. The five examples run together on a three-second loop. Regenerate the animation locally with `python tools/render_hud_preview.py`.
+
 ## Install
 
 1. Install **64-bit Python 3.14** with the Windows Python launcher and Razer Synapse / Chroma with its SDK components enabled.
