@@ -63,6 +63,8 @@ class NativeTests(unittest.TestCase):
         sdk = Chroma()
         sdk.dll = FakeDLL()
         sdk.geometry = {name: (spec[2], spec[3]) for name, spec in DEVICES.items()}
+        # The 6x22 key-only path; the 8x24 CUSTOM2 path is covered in test_underglow.
+        sdk.keyboard_extended = False
         return sdk
 
     def test_device_families_and_rgb_packing(self):

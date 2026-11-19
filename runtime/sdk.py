@@ -16,6 +16,7 @@ import sys
 import time
 
 from effects import device_pixels
+import underglow
 
 # Keep the public geometry map used by the local MCP device listing.
 DEVICES = {
@@ -117,6 +118,10 @@ class Chroma:
                             'frames_sent': 0, 'changed_frames': 0,
                             'control_active': None}
         self._next_probe = 0.
+        # CHROMA_CUSTOM2 adds the 8x24 Color grid the Huntsman Elite underglow
+        # reads. A nonzero create falls back to the 6x22 effect for the session.
+        self.keyboard_extended = os.environ.get('FORTNITE_CHROMA_KEYBOARD_EXTENDED', '1') != '0'
+        self.diagnostics['keyboard_mode'] = 'extended' if self.keyboard_extended else 'standard'
 
     def start(self):
         if self.dll:
@@ -193,9 +198,22 @@ class Chroma:
             for (r, c), rgb in (overrides or {}).get(device, {}).items():
                 if 0 <= r < rows and 0 <= c < cols:
                     colors[r*cols+c] = tuple(rgb)
-            data = (C.c_uint32 * len(colors))(*(r | g << 8 | b << 16 for r, g, b in colors))
             effect_id = EffectId()
-            created = int(getattr(self.dll, export)(effect, C.byref(data), C.byref(effect_id)))
+            created = None
+            if device == 'keyboard' and self.keyboard_extended:
+                keys = [colors[r*cols:(r+1)*cols] for r in range(rows)]
+                grid = underglow.compose(keys, (overrides or {}).get('underglow'))
+                values = underglow.buffer(keys, grid)
+                data = (C.c_uint32 * len(values))(*values)
+                created = int(getattr(self.dll, export)(underglow.EFFECT_TYPE, C.byref(data), C.byref(effect_id)))
+                if created:
+                    self.keyboard_extended = False
+                    self.diagnostics['keyboard_mode'] = f'standard (extended create returned {created})'
+                    effect_id = EffectId()
+                    created = None
+            if created is None:
+                data = (C.c_uint32 * len(colors))(*(r | g << 8 | b << 16 for r, g, b in colors))
+                created = int(getattr(self.dll, export)(effect, C.byref(data), C.byref(effect_id)))
             activated = int(self.dll.SetEffect(effect_id)) if created == 0 else None
             stages[device] = {'create': created, 'activate': activated}
             results[device] = created or activated or 0

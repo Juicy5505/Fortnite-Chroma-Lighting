@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.23 — Huntsman underglow and a livelier build pad
+
+- The keyboard frame is now sent as CHROMA_CUSTOM2 (8x24 Color grid plus flagged 6x22 keys), which reaches the Huntsman Elite underglow and wrist rest without moving any key. The grid carries an ambient spread of the scene by default. If the SDK rejects the extended frame, output falls back to the 6x22 frame for the session and records the reason in `keyboard_mode`. The new `keyboard_extended` configure option switches modes by hand.
+- Build placement: each confirmed placement sweeps its material across the underglow from left to right. Placements chained within 1.6 s fill a wrist-rest combo meter, which turns white-hot and pulses at five, holds for 1.4 s and fades.
+- Held blueprint: the outline stays exact whitish blue (#A7B4D1). A slow scanline now travels the interior along the build path, and the interior pulses briefly when the place input lands.
+- Placement shimmer: filled keys flash toward white at 70-80% progress, then hand off to the live (animated) blueprint instead of a frozen frame.
+- Status reports Synapse's Chroma Apps switch for this renderer. When Synapse has switched `pythonw.exe` off, SDK calls still return 0 while nothing is shown; `razer_get_status` now explains this in `warnings`.
+- Validation: 169 offline tests pass. Underglow LED placement, the extended-frame key behavior and the new build timings need physical confirmation.
+
 ## 0.2.22 — Construction follows the numpad shape
 
 - Walls rise in rows, stairs climb from lower left to upper right, floors fill from 4 through 5 to 6, and cones close from the base corners to the peak on 8.

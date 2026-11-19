@@ -1,5 +1,6 @@
 """Numpad-only build previews, edit masks and evidence-gated placement shimmer."""
 import json
+import math
 from pathlib import Path
 
 MAP = json.loads((Path(__file__).resolve().parents[1]/'workshop/build-keypad-map.json').read_text())
@@ -8,6 +9,14 @@ SHAPES = {s['id']:s for s in MAP['shapes']}
 BLUE = tuple(bytes.fromhex(MAP['blueprint'][1:]))
 MATERIALS = {k:tuple(bytes.fromhex(v[1:])) for k,v in MAP['materials'].items()}
 PLACEMENT_SECONDS = .95
+SCAN_SECONDS = 1.6     # Held blueprint: one interior scanline pass along the build path.
+ECHO_SECONDS = .22     # Place-tap echo: brief interior pulse when the place input lands.
+COMBO_GAP = 1.6        # Confirmed placements this close together extend a combo.
+COMBO_HOLD = 1.4       # Wrist-rest combo meter holds, then fades over COMBO_FADE.
+COMBO_FADE = .4
+COMBO_FULL = 5
+SWEEP_SECONDS = .6     # Underglow material sweep, left to right, on confirmed placement.
+UNDERGLOW_ROWS, UNDERGLOW_COLS = 8, 24
 EDIT_GROUPS = {
     3: tuple((f'NUMPAD{k}',) for k in (7,8,9,4,5,6,1,2,3)),
     2: (('NUMPAD7','NUMPAD8','NUMPAD4'), ('NUMPAD9','NUMPAD_ADD','NUMPAD6'),
@@ -36,6 +45,15 @@ def construction_stage(piece, row, col):
     return height  # Wall courses rise across the full rectangle.
 
 
+def stage_span(piece):
+    stages = [construction_stage(piece,*KEYS[k]) for k in shape_keys(piece)]
+    return (min(stages), max(stages)) if stages else (0., 1.)
+
+
+def mix(a, b, t):
+    return tuple(round(x+(y-x)*t) for x,y in zip(a,b))
+
+
 class BuildPad:
     def __init__(self):
         self.piece = None
@@ -57,6 +75,7 @@ class BuildPad:
         self.last_sequence = None
         self.last_observed = -1.
         self.last_place_input = -100.
+        self.placements = []
         self.evidence = 'waiting for fresh match HUD'
 
     def clear(self):
@@ -180,6 +199,32 @@ class BuildPad:
         input_at,piece,keys = candidates[-1]
         self.placed = dict(at=now,piece=piece,keys=keys,material=('wood','brick','metal')[changed[0]],
                            input_at=input_at,capture_at=first,confirmed_at=observed)
+        self.placements = [p for p in self.placements if now-p[0] <= COMBO_GAP*COMBO_FULL][-COMBO_FULL*2:]
+        self.placements.append((now,self.placed['material']))
+
+    def combo(self, now):
+        """Length of the chain of confirmed placements ending at the latest one."""
+        chain, later = 0, None
+        for at,_ in reversed(self.placements):
+            if at > now or (later is not None and later-at > COMBO_GAP):
+                break
+            chain, later = chain+1, at
+        return chain
+
+    def held_pixels(self, piece, now, brightness=1.):
+        """Blueprint: exact outline, interior with a slow scanline and place-tap echo."""
+        shape = SHAPES[piece]
+        low, high = stage_span(piece)
+        sweep = (now % SCAN_SECONDS)/SCAN_SECONDS*1.5-.25
+        since = now-self.last_place_input
+        echo = .34*max(0., 1-since/ECHO_SECONDS) if 0 <= since else 0.
+        out = {KEYS[key]:color(BLUE,brightness) for key in shape['outline']}
+        for key in shape['interior']:
+            row,col = KEYS[key]
+            s = (construction_stage(piece,row,col)-low)/((high-low) or 1)
+            scan = max(0., 1-abs(sweep-s)/.22)
+            out[(row,col)] = color(BLUE,min(.9,.26+.2*scan+echo)*brightness)
+        return out
 
     def overlay(self, now, brightness=1.):
         editing = self.editing or now < self.edit_wait
@@ -205,6 +250,9 @@ class BuildPad:
                 progress = elapsed/PLACEMENT_SECONDS
                 # Only blend to a blueprint that the player is still holding.
                 blend = max(0., (progress-.80)/.20) if self.active and self.piece == piece else 0.
+                held = self.held_pixels(piece,now,brightness) if blend else {}
+                # Lock-in: filled keys flash toward white just before the hand-off.
+                lock = math.sin(math.pi*(progress-.70)/.10) if .70 < progress < .80 else 0.
                 for key in self.placed['keys']:
                     row,col = KEYS[key]
                     height = (5-row)/4
@@ -224,19 +272,57 @@ class BuildPad:
                     if glint:
                         rgb = tuple(round(c*(1-.45*glint)+255*.45*glint) for c in material)
                         intensity += .28*glint
+                    if filled and lock:
+                        rgb = mix(rgb,(255,255,255),.4*lock)
+                        intensity += .2*lock
                     lit = color(rgb,intensity*brightness)
                     if blend:
-                        level = 1. if key in SHAPES[piece]['outline'] else .26
-                        target = color(BLUE,level*brightness)
-                        lit = tuple(round(a+(b-a)*blend) for a,b in zip(lit,target))
+                        # Hand off to the live (animated) blueprint, not a frozen frame.
+                        lit = mix(lit,held[(row,col)],blend)
                     out[(row,col)] = lit
                 return out
-        shape = SHAPES.get(self.piece) if self.active else None
-        if shape:
-            for key in shape['outline']:
-                out[KEYS[key]] = color(BLUE,brightness)
-            for key in shape['interior']:
-                out[KEYS[key]] = color(BLUE,.26*brightness)
+        if self.active and self.piece in SHAPES:
+            out.update(self.held_pixels(self.piece,now,brightness))
+        return out
+
+    def underglow(self, now, brightness=1.):
+        """8x24 Color-grid cells for the Huntsman underglow ring / wrist rest.
+
+        A confirmed placement sweeps its material left to right through every
+        column. Chained placements fill a material meter along the bottom row
+        (wrist-rest side) that holds briefly and then fades. Key LEDs, including
+        the numpad, are untouched: the flagged key layer overrides this grid.
+        """
+        if not self.placements or brightness <= 0:
+            return {}
+        last_at, material = self.placements[-1]
+        idle = now-last_at
+        if idle < 0:
+            return {}
+        out = {}
+        combo = self.combo(now)
+        if combo >= 2 and idle < COMBO_HOLD+COMBO_FADE:
+            fade = 1. if idle <= COMBO_HOLD else 1-(idle-COMBO_HOLD)/COMBO_FADE
+            fill = min(1., combo/COMBO_FULL)*UNDERGLOW_COLS
+            full = combo >= COMBO_FULL
+            rgb = mix(MATERIALS[material],(255,255,255),.35) if full else MATERIALS[material]
+            pulse = .85+.15*math.sin(now*12) if full else .8
+            for c in range(UNDERGLOW_COLS):
+                level = max(0., min(1., fill-c))
+                if level:
+                    out[(UNDERGLOW_ROWS-1,c)] = color(rgb,level*pulse*fade*brightness)
+        if idle < SWEEP_SECONDS:
+            head = idle/SWEEP_SECONDS*(UNDERGLOW_COLS+6)-3
+            for c in range(UNDERGLOW_COLS):
+                d = head-c
+                # Bright head three columns wide, with a short fading ember trail.
+                level = max(0., 1-abs(d)/3) if d <= 3 else .25*max(0., 1-(d-3)/8)
+                if level <= 0:
+                    continue
+                rgb = color(mix(MATERIALS[material],(255,255,255),.25*max(0., 1-abs(d))),level*brightness)
+                for r in range(UNDERGLOW_ROWS):
+                    prior = out.get((r,c),(0,0,0))
+                    out[(r,c)] = tuple(max(a,b) for a,b in zip(prior,rgb))
         return out
 
     def snapshot(self):
@@ -246,4 +332,5 @@ class BuildPad:
                     resources=self.resources,resource_votes=self.resource_votes,
                     resource_first_observed=self.resource_first_observed,pending_places=len(self.pending),
                     placement=({k:v for k,v in self.placed.items() if k != 'keys'} if self.placed else None),
+                    combo=self.combo(self.placements[-1][0]) if self.placements else 0,
                     evidence=self.evidence,screen_calibrated=False)

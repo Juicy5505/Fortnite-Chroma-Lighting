@@ -17,6 +17,7 @@ from effects import EFFECTS, frame, compose, slot_overlay, bungee_overlay, held_
 from gameplay import Gameplay
 from sdk import Chroma, DEVICES
 from layouts import device_layouts
+import appstate
 
 ROOT = Path(os.environ.get('FORTNITE_CHROMA_HOME', str(Path(__file__).resolve().parents[1])))
 APPS = r'SOFTWARE\WOW6432Node\Razer Chroma SDK\Apps'
@@ -89,9 +90,12 @@ async def razer_get_status() -> dict:
         # A slow Windows service query must not hide the renderer's own heartbeat.
         diagnostics={'available':False,'error':str(error)[:1000]}
     core=Path(os.environ['SystemRoot'])/'System32'/'RzChromatic64.dll'
+    flags=appstate.read_flags('pythonw.exe')
+    problem=appstate.problem(flags)
     return {'windows':diagnostics,'sdk_installed':core.exists(),
             'sdk_backend':'RzChromatic64 Unicode core','sdk_path':str(core),
-            'chroma_apps':apps()['settings'],'controller':controller_state()}
+            'chroma_apps':apps()['settings'],'renderer_app':flags,
+            'warnings':[problem] if problem else [],'controller':controller_state()}
 
 @mcp.tool(annotations=READ)
 async def razer_list_devices() -> dict:
@@ -197,8 +201,9 @@ async def razer_control_lighting(
     dj_scale: Annotated[float | None,Field(ge=.25,le=3)]=None,
     dj_decay: Annotated[float | None,Field(ge=.05,le=1.5)]=None,
     dj_background: bool | None=None,
+    keyboard_extended: bool | None=None,
 ) -> dict:
-    """Control the running local renderer. Start sends frames whenever the Fortnite game process is running, including loading and Alt-Tab, unless allow_outside_fortnite is used for a test. HUD/input inference stays foreground-only. Closing the game or Stop releases the SDK. Automatic startup resumes on the next game launch. Effect IDs come from razer_list_effects; DJ/storm persist until reset to idle. DJ scale controls bar height; decay is the time in seconds to fall to 1/e; background enables the reactive rainbow behind bars. Settings last for this controller session. Acknowledgement means software processing, not visible LEDs. Harvesting uses equip-key tracking and input-inferred swing timing; held mode treats all left clicks as swings."""
+    """Control the running local renderer. Start sends frames whenever the Fortnite game process is running, including loading and Alt-Tab, unless allow_outside_fortnite is used for a test. HUD/input inference stays foreground-only. Closing the game or Stop releases the SDK. Automatic startup resumes on the next game launch. Effect IDs come from razer_list_effects; DJ/storm persist until reset to idle. DJ scale controls bar height; decay is the time in seconds to fall to 1/e; background enables the reactive rainbow behind bars. keyboard_extended selects the 8x24 CHROMA_CUSTOM2 keyboard frame that also drives the Huntsman Elite underglow/wrist rest (default on; false returns to the 6x22 key-only frame; the SDK falls back by itself if the extended frame is rejected). Settings last for this controller session. Acknowledgement means software processing, not visible LEDs. Harvesting uses equip-key tracking and input-inferred swing timing; held mode treats all left clicks as swings."""
     if effect is not None and effect not in EFFECTS: raise ValueError('Unknown effect. Call razer_list_effects for valid IDs.')
     if action=='effect' and effect is None: raise ValueError('effect is required when action is effect')
     command={'action':action}
@@ -211,6 +216,7 @@ async def razer_control_lighting(
     if dj_scale is not None: command['dj_scale']=dj_scale
     if dj_decay is not None: command['dj_decay']=dj_decay
     if dj_background is not None: command['dj_background']=dj_background
+    if keyboard_extended is not None: command['keyboard_extended']=keyboard_extended
     async with MUTATION: return await queue(command)
 
 @mcp.tool(annotations=WRITE)

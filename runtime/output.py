@@ -16,6 +16,7 @@ class LightingOutput:
         self._enabled = False
         self._pixels = None
         self._overrides = None
+        self._keyboard_extended = None  # Pending request, applied on the output thread.
         self._revision = 0
         self._closing = False
         self._state = {'phase': 'off', 'initialized': False, 'session': 0,
@@ -34,6 +35,13 @@ class LightingOutput:
             self._enabled = bool(enabled)
             self._pixels = pixels if enabled else None
             self._overrides = overrides if enabled and pixels is not None else None
+            self._revision += 1
+            self._condition.notify_all()
+
+    def set_keyboard_extended(self, value):
+        """Request the 8x24 extended keyboard frame (True) or the 6x22 key frame."""
+        with self._condition:
+            self._keyboard_extended = bool(value)
             self._revision += 1
             self._condition.notify_all()
 
@@ -93,6 +101,7 @@ class LightingOutput:
                         action = 'send'
                         pixels, revision = self._pixels, self._revision
                         overrides = self._overrides
+                        extended, self._keyboard_extended = self._keyboard_extended, None
                 try:
                     if action == 'stop':
                         self._publish(phase='stopping', last_result={}, diagnostics={})
@@ -107,6 +116,9 @@ class LightingOutput:
                                       session=self.snapshot()['session'] + 1,
                                       ready_at=time.monotonic())
                     else:
+                        if extended is not None and hasattr(sdk, 'keyboard_extended'):
+                            sdk.keyboard_extended = extended
+                            sdk.diagnostics['keyboard_mode'] = 'extended' if extended else 'standard (configured)'
                         if overrides:
                             sdk.send(pixels, overrides)
                         else:

@@ -18,6 +18,7 @@ from hud import Observer
 from output import LightingOutput
 from audio import Audio
 from lifecycle import GamePresence, pause_for_session, paused, resume
+import appstate
 
 ROOT = Path(os.environ.get('FORTNITE_CHROMA_HOME', str(Path(__file__).resolve().parents[1])))
 STATE = ROOT / 'state.json'
@@ -89,11 +90,14 @@ class App:
         self.dj_scale = tk.DoubleVar(value=1.15)
         self.dj_decay = tk.DoubleVar(value=.22)
         self.dj_background = tk.BooleanVar(value=True)
+        self.keyboard_extended = os.environ.get('FORTNITE_CHROMA_KEYBOARD_EXTENDED','1') != '0'
         for variable in (self.dj_scale, self.dj_decay):
             variable.trace_add('write', lambda *_: self.audio.configure(self.dj_scale.get(), self.dj_decay.get()))
         self.last_keys = set()
         self.last_command = 0
         self.last_save = 0
+        self.app_flags = appstate.read_flags()
+        self.app_checked = time.monotonic()
         self.acknowledged = []
         self.last_click = False
         self.last_impact = 0.
@@ -211,6 +215,9 @@ class App:
                 if 'dj_scale' in cmd: self.dj_scale.set(max(.25,min(3,float(cmd['dj_scale']))))
                 if 'dj_decay' in cmd: self.dj_decay.set(max(.05,min(1.5,float(cmd['dj_decay']))))
                 if 'dj_background' in cmd: self.dj_background.set(bool(cmd['dj_background']))
+                if 'keyboard_extended' in cmd:
+                    self.keyboard_extended=bool(cmd['keyboard_extended'])
+                    self.lighting.set_keyboard_extended(self.keyboard_extended)
                 if cmd.get('harvest') in ('off','equipped','held'): self.harvest.set(cmd['harvest'])
                 if cmd.get('pickaxe_key') in ('MiddleMouse','1','F','Mouse4','Mouse5'): self.pickaxe_key.set(cmd['pickaxe_key'])
                 if cmd.get('action')=='start': self.start()
@@ -284,7 +291,9 @@ class App:
                 pixels[r][c]=rgb
             for (r,c),rgb in self.build_pad.overlay(now,self.brightness.get()).items():
                 pixels[r][c]=rgb
-            overrides={'mouse':mouse,'bungee':bungee_overlay(slot_view,self.brightness.get())} if slot_view else None
+            overrides={'mouse':mouse,'bungee':bungee_overlay(slot_view,self.brightness.get())} if slot_view else {}
+            # Huntsman underglow/wrist rest (8x24 Color grid; key LEDs are unaffected).
+            overrides['underglow']=self.build_pad.underglow(now,self.brightness.get())
         for r in range(6):
             for c in range(22):
                 self.canvas.itemconfig(self.keys[r][c],fill='#%02x%02x%02x'%pixels[r][c])
@@ -293,7 +302,13 @@ class App:
         stream = bool(sessions) or self.allow_preview.get()
         self.lighting.update(self.output and stream, pixels if stream else None, overrides if stream else None)
         phase = output_state['phase']
-        if output_state['error']:
+        if now-self.app_checked>5:
+            self.app_checked=now
+            self.app_flags=appstate.read_flags()
+        app_problem=appstate.problem(self.app_flags)
+        if app_problem and self.output:
+            self.status.set(app_problem)
+        elif output_state['error']:
             self.status.set('Chroma connection retry: ' + output_state['error'])
         elif phase == 'streaming':
             active = output_state['diagnostics'].get('control_active')
@@ -315,7 +330,7 @@ class App:
         self.detail.set(self.observer.status+'\n'+self.audio.status)
         if now-self.last_save>1:
             self.last_save=now
-            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.22','keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
+            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.23','keyboard_extended':self.keyboard_extended,'chroma_app':dict(self.app_flags,problem=app_problem),'keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
             tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2)); tmp.replace(STATE)
     def close(self):
         pause_for_session(ROOT, self.game_sessions)
