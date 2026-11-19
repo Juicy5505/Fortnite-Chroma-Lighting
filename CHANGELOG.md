@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.25 — Music / emote light show
+
+- New `runtime/music.py` director, driven only by the existing loopback-audio summary (bands, bass-onset pulse, energy, treble). No tempo or song guessing; nothing recorded.
+- Kicks: each bass kick sends two rings around the underglow from the wrist-rest center, meeting at the top in about 0.5 s.
+- Treble: hi-hat glints along the top edge of the underglow, denser with more treble.
+- Wrist rest: a center-out VU meter with a peak marker that holds 0.4 s and then falls.
+- Drops: after a breakdown, a sharp energy surge fires a white underglow flash, a rainbow chase around the ring and a shockwave across the keys (8 s cooldown).
+- Palettes: Neon Night, Sunset Drive, Toxic, Ice and Victory cross-fade every 16 kicks and on each drop. The bass floor follows the palette, and the palette carries over to the next emote.
+- Mouse: fills rear-to-front with the music level; kicks brighten it and a drop flashes it white.
+- Bungee: left arc = bass, center = mids, right arc = treble.
+- Silent emotes: a dim, slow palette glow instead of a dark board.
+- Emote wheel open: a bright segment spins around the underglow until you pick.
+- Validation: 202 offline tests pass (16 new). Physical output needs confirmation on the hardware.
+
 ## 0.2.24 — Underglow, wrist-rest and follow-through cues
 
 - Elimination: a gold comet laps the whole underglow ring once (1.5 s), starting and ending on the right side nearest the mouse.

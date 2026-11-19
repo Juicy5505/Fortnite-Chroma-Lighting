@@ -126,7 +126,8 @@ class DjTests(unittest.TestCase):
 class FrameTests(unittest.TestCase):
     def test_idle_frame_is_empty(self):
         out = Glow().frame(1.)
-        self.assertEqual(out, {'underglow': {}, 'mouse': None, 'bungee': None})
+        self.assertEqual(out, {'underglow': {}, 'mouse': None, 'bungee': None, 'keys': {},
+                               'mouse_cells': {}, 'bungee_cells': {}})
 
     def test_comet_draws_over_build_and_build_over_heartbeat(self):
         g = Glow()

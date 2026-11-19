@@ -10,6 +10,8 @@ from __future__ import annotations
 import colorsys
 import math
 
+import music
+
 ROWS, COLS = 8, 24
 WRIST = ROWS - 1
 CENTER = (COLS - 1) / 2
@@ -158,8 +160,12 @@ def edit_rest(brightness=1.):
     return {(WRIST, c): (*rgb, EDIT_LEVEL) for c in range(COLS)}
 
 
-def dj_floor(motion, bands, brightness=1.):
-    """A bass floor glow around the whole underglow ring that pulses with the music."""
+def dj_floor(motion, bands, brightness=1., colors=None):
+    """A bass floor glow around the whole underglow ring that pulses with the music.
+
+    With a palette (0.2.25 music director) the ring walks the palette instead
+    of the rainbow, so the floor matches the kick rings and VU meter.
+    """
     if brightness <= 0:
         return {}
     motion = motion or {}
@@ -169,8 +175,11 @@ def dj_floor(motion, bands, brightness=1.):
     phase = motion.get('phase', 0.)
     cells = {}
     for i, cell in enumerate(RING):
-        hue = (phase + i / len(RING) * .25) % 1
-        rgb = tuple(v * 255 for v in colorsys.hsv_to_rgb(hue, .9, 1.))
+        if colors:
+            rgb = music.gradient(colors, phase + i / len(RING))
+        else:
+            hue = (phase + i / len(RING) * .25) % 1
+            rgb = tuple(v * 255 for v in colorsys.hsv_to_rgb(hue, .9, 1.))
         over(cells, cell, _scaled(rgb, brightness), level)
     return cells
 
@@ -203,11 +212,12 @@ def latest(history, mode):
 
 
 class Glow:
-    """Holds storm timing; everything else is a pure function of its inputs."""
+    """Holds storm timing and the music director; the rest is pure."""
 
     def __init__(self):
         self.storm_since = None
         self.storm_seen = None
+        self.music = music.MusicDirector()
 
     def storm_state(self, active, now):
         if active:
@@ -224,11 +234,16 @@ class Glow:
         return strength, _clamp((self.storm_seen - self.storm_since) / STORM_RAMP)
 
     def frame(self, now, brightness=1., *, base='idle', history=(), low_health=False,
-              editing=False, motion=None, bands=None, build=None, placement=None):
-        """Return {'underglow': cells, 'mouse': (rgb, alpha) | None, 'bungee': ...}.
+              editing=False, motion=None, bands=None, build=None, placement=None,
+              wheel_open=False):
+        """Return {'underglow': cells, 'mouse': (rgb, alpha) | None, 'bungee': ...,
+        'keys': cells, 'mouse_cells': cells, 'bungee_cells': cells}.
 
-        Layer order, bottom to top: storm, DJ floor, edit blueprint, heartbeat,
-        shield split, build sweep / combo meter, elimination comet.
+        Layer order, bottom to top: storm, DJ floor + music director (or the
+        emote-wheel spinner), edit blueprint, heartbeat, shield split,
+        build sweep / combo meter, elimination comet. 'keys', 'mouse_cells' and
+        'bungee_cells' are (r, g, b, alpha) music cells for the key canvas and
+        peripherals; the follow-through flash still blends on top of them.
         """
         cells = {}
 
@@ -241,8 +256,16 @@ class Glow:
 
         strength, depth = self.storm_state(base == 'storm', now)
         layer(storm(strength, depth, now, brightness))
+        keys, mouse_cells, bungee_cells = {}, {}, {}
         if base == 'dj':
-            layer(dj_floor(motion, bands, brightness))
+            state = self.music.step(now, motion, bands)
+            layer(dj_floor(motion, bands, brightness, state['colors']))
+            layer(music.underglow(state, brightness))
+            keys = music.drop_keys(state, brightness)
+            mouse_cells = music.mouse(state, brightness)
+            bungee_cells = music.bungee(state, brightness)
+        elif wheel_open:
+            layer(music.wheel_spinner(now, self.music.colors(now), brightness))
         if editing:
             layer(edit_rest(brightness))
         if low_health:
@@ -256,7 +279,8 @@ class Glow:
             layer(comet(now - elim_at, brightness))
         out = {'underglow': {cell: (*(round(v) for v in value[:3]), value[3])
                              for cell, value in cells.items()},
-               'mouse': None, 'bungee': None}
+               'mouse': None, 'bungee': None, 'keys': keys,
+               'mouse_cells': mouse_cells, 'bungee_cells': bungee_cells}
         # Follow-through: the flash leaves the underglow and lands on the mouse,
         # then the Bungee. The most visible candidate wins.
         candidates = []

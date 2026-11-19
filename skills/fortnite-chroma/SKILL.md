@@ -20,7 +20,7 @@ Use the `razer-local` MCP server. Everything it touches is on this PC: the insta
 - `control_active: true` in diagnostics means Chroma gave this app output ownership. False while Fortnite is closed is normal.
 - Everything automatic is inference from the visible English HUD (1920x1080 calibration) and from the user's own Fortnite keybinds (read-only from `ClientSettings.Sav`). None of it is game telemetry.
 
-## What the controller does (0.2.24)
+## What the controller does (0.2.25)
 
 - **Base scenes:** idle (animated equipped-rarity palette in a match, blue/violet island otherwise), storm (purple, from the visible storm warning), DJ (fractional rainbow equalizer, bass-attack blooms and treble accents from system-output audio FFT; never the microphone). Color travel follows audio energy rather than a fixed timer. Mixed playback audio is not isolated emote music or measured song tempo.
 - **Weapons:** each class has its own shape (rifle, shotgun, SMG, pistol, sniper, explosive) in the stable selected rarity color. Unknown rarity stays neutral white.
@@ -38,6 +38,8 @@ Use the `razer-local` MCP server. Everything it touches is on this PC: the insta
 - **Chroma Apps switch:** status reports `chroma_app` flags and a `warnings` entry when Synapse has Chroma Apps or this renderer (`pythonw.exe`) switched off. In that state SDK calls still return 0 and nothing is shown.
 
 - **Underglow and follow-through cues (0.2.24):** drawn on the 8x24 Color grid as alpha-blended layers (bottom to top): storm (purple creeping in from both ends, deeper the longer the storm banner stays visible; circle shrink itself is not detectable, so time in storm is the proxy), DJ / emote bass floor around the ring, dim blueprint #A7B4D1 on the wrist rest while the edit panel is open, a slow red heartbeat on the wrist rest only when HUD health is 1-30, a cyan shield-break split from the center, the build sweep / combo meter, and a gold elimination comet that laps the ring once in 1.5 s. Elimination and build-placement flashes then land on the mouse and, 80 ms later, the Bungee (0.4 s fade). Previews of `elimination`, `shield_break`, `storm` and `dj` include their underglow cue. Physical LED placement still needs the user's eyes.
+
+- **Music / emote show (0.2.25, `runtime/music.py`):** while emoting, a director reads only the loopback-audio summary (band levels plus the bass-onset pulse; no tempo guessing, nothing recorded). Kicks send rings around the underglow from the wrist-rest center; treble sparkles along the top edge; the wrist rest is a center-out VU meter with a falling peak marker; a drop (energy surge after a quieter stretch, 8 s cooldown) fires a white underglow flash, a rainbow chase and a key shockwave. Five curated palettes (Neon Night, Sunset Drive, Toxic, Ice, Victory) cross-fade every 16 kicks and on each drop, carry over between emotes, and tint the bass floor. The mouse fills rear-to-front with the level; the Bungee arcs show bass (left), mids (center) and treble (right). Silent emotes get a dim palette glow; an open emote wheel spins a segment around the underglow. Physical output needs the user's eyes.
 
 ## Controlling lighting
 
