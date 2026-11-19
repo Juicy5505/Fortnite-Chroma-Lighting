@@ -45,7 +45,7 @@ It is driven through the Razer Chroma SDK. It infers game state only from the sc
 | `runtime/watchdog.py` | Hidden supervisor started by the Windows Startup shortcut. |
 | `tests/` | Offline unittest suite (215 tests at 0.2.26). |
 | `workshop/` | Previews, catalogs and the build keypad map. |
-| `tools/` | Packaging, release and restart helpers. `tools/storyboard.py` renders `workshop/storyboard.html` from the real cue code (`render(names)` is also used by the agent app). `tools/watch_screen.py` is the owner-requested gameplay screen watch (frames go to `%TEMP%ortnite-chroma-watch`, never the repo; delete them after review). |
+| `tools/` | Packaging, release and restart helpers. `tools/storyboard.py` renders `workshop/storyboard.html` from the real cue code (`render(names)` is also used by the agent app). `tools/watch_screen.py` is the owner-requested gameplay screen watch (frames go to `%TEMP%\fortnite-chroma-watch` (outside the repo); delete them after review). |
 
 ## Commands
 
