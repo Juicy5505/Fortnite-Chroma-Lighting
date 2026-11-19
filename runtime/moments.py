@@ -88,8 +88,9 @@ def victory(age, brightness=1.):
     fade = min(1., (VICTORY_SECONDS - age) / 1.5)
     n = len(RING)
     for i, cell in enumerate(RING):
-        swirl = _mix(GOLD, _rainbow(i / n + age * .15), .45 + .25 * math.sin(age * 2 + i * .3))
-        put(cells, cell, _scaled(swirl, brightness), .55 * fade)
+        # A clean gold shimmer underneath; the colour comes from the fireworks.
+        sheen = .5 + .5 * math.sin(age * 5 - i * .45)
+        put(cells, cell, _scaled(_mix(GOLD, WHITE, .35 * sheen), brightness), (.25 + .25 * sheen) * fade)
     first = int(max(0., age - VICTORY_BURST_LIFE) / VICTORY_BURST_EVERY)
     for k in range(first, int(age / VICTORY_BURST_EVERY) + 1):
         born = k * VICTORY_BURST_EVERY
@@ -217,7 +218,7 @@ def shield_ripple(age, brightness=1.):
     for r in range(ROWS):
         for c in range(COLS):
             d = math.hypot((c - CENTER) * .55, (r - cy) * 1.4)
-            level = max(0., 1 - abs(d - radius * .55) / 1.2) * fade * .8
+            level = min(1., max(0., 1 - abs(d - radius * .55) / 1.4) * fade * 1.3)
             if level:
                 put(cells, (r, c), _scaled(SHIELD_BLUE, brightness), level)
     return cells
