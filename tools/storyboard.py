@@ -65,7 +65,8 @@ CUES = [
 ]
 
 
-def css(rgb, alpha=1.):
+def css(rgb):
+    alpha = rgb[3] if len(rgb) == 4 else 1.
     r, g, b = (round(v * alpha) for v in rgb[:3])
     return f'#{r:02x}{g:02x}{b:02x}'
 
@@ -75,20 +76,17 @@ def grid(rows, cols, cells, size, cls):
     for r in range(rows):
         for c in range(cols):
             v = cells.get((r, c))
-            out.append(f'<i style="background:{css(v, v[3]) if v else "#000"}"></i>')
+            out.append(f'<i style="background:{css(v) if v else "#000"}"></i>')
     out.append('</div>')
     return ''.join(out)
 
 
 def device_cells(cue, device):
-    cells = dict(cue[device + '_cells'])
-    if cue[device]:
-        rgb, alpha = cue[device]
-        for key in list(cells) or [(r, c) for r in range(9 if device == 'mouse' else 5)
-                                   for c in range(7 if device == 'mouse' else 3)]:
-            base = cells.get(key, (0, 0, 0, 0.))
-            cells[key] = (*(b + (f - b) * alpha for b, f in zip(base[:3], rgb)), 1.)
-    return cells
+    cells = cue[device + '_cells']
+    if not cue[device]:
+        return cells
+    region = {'mouse': glow.MOUSE_CELLS, 'bungee': glow.BUNGEE_CELLS}[device]
+    return glow.follow(cells, region, *cue[device])
 
 
 def render(names=None):
