@@ -41,6 +41,15 @@ class CustomEffect(C.Structure):
                 ('Color', (C.c_uint32 * 30) * 30)]
 
 
+def blend(base, value):
+    """An override cell: (r, g, b) replaces, (r, g, b, alpha) blends over the frame."""
+    if len(value) == 4:
+        *rgb, alpha = value
+        alpha = max(0., min(1., alpha))
+        return tuple(round(b + (f - b)*alpha) for b, f in zip(base, rgb))
+    return tuple(value)
+
+
 def discover_bungees(directory=None):
     """Read installed SDK device layouts; never bake this PC's device GUID into a package."""
     directory=Path(directory or (Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)')) / 'Razer Chroma SDK' / 'Devices'))
@@ -197,7 +206,7 @@ class Chroma:
             colors = device_pixels(pixels, rows, cols)
             for (r, c), rgb in (overrides or {}).get(device, {}).items():
                 if 0 <= r < rows and 0 <= c < cols:
-                    colors[r*cols+c] = tuple(rgb)
+                    colors[r*cols+c] = blend(colors[r*cols+c], rgb)
             effect_id = EffectId()
             created = None
             if device == 'keyboard' and self.keyboard_extended:
@@ -234,7 +243,7 @@ class Chroma:
             colors=device_pixels(pixels,rows,cols)
             for (r,c),rgb in (overrides or {}).get('bungee',{}).items():
                 if 0 <= r < rows and 0 <= c < cols:
-                    colors[r*cols+c]=tuple(rgb)
+                    colors[r*cols+c]=blend(colors[r*cols+c],rgb)
             for r in range(rows):
                 for c in range(cols):
                     red,green,blue=colors[r*cols+c]

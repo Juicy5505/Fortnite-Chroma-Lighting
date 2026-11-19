@@ -48,11 +48,21 @@ def ambient(keys):
 
 
 def compose(keys, glow=None):
-    """Ambient grid with an effect overlay {(row, col): rgb} drawn on top."""
+    """Ambient grid with an effect overlay drawn on top.
+
+    Overlay cells are {(row, col): (r, g, b)} to replace the cell, or
+    {(row, col): (r, g, b, alpha)} to blend over the ambient color.
+    """
     grid = ambient(keys)
-    for (r, c), rgb in (glow or {}).items():
-        if 0 <= r < ROWS and 0 <= c < COLS:
-            grid[r][c] = tuple(rgb)
+    for (r, c), value in (glow or {}).items():
+        if not (0 <= r < ROWS and 0 <= c < COLS):
+            continue
+        if len(value) == 4:
+            *rgb, alpha = value
+            alpha = max(0., min(1., alpha))
+            grid[r][c] = tuple(round(b + (f - b)*alpha) for b, f in zip(grid[r][c], rgb))
+        else:
+            grid[r][c] = tuple(value)
     return grid
 
 

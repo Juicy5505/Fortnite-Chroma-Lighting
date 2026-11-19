@@ -20,7 +20,7 @@ Use the `razer-local` MCP server. Everything it touches is on this PC: the insta
 - `control_active: true` in diagnostics means Chroma gave this app output ownership. False while Fortnite is closed is normal.
 - Everything automatic is inference from the visible English HUD (1920x1080 calibration) and from the user's own Fortnite keybinds (read-only from `ClientSettings.Sav`). None of it is game telemetry.
 
-## What the controller does (0.2.23)
+## What the controller does (0.2.24)
 
 - **Base scenes:** idle (animated equipped-rarity palette in a match, blue/violet island otherwise), storm (purple, from the visible storm warning), DJ (fractional rainbow equalizer, bass-attack blooms and treble accents from system-output audio FFT; never the microphone). Color travel follows audio energy rather than a fixed timer. Mixed playback audio is not isolated emote music or measured song tempo.
 - **Weapons:** each class has its own shape (rifle, shotgun, SMG, pistol, sniper, explosive) in the stable selected rarity color. Unknown rarity stays neutral white.
@@ -36,6 +36,8 @@ Use the `razer-local` MCP server. Everything it touches is on this PC: the insta
 
 - **Huntsman Elite underglow (0.2.23):** the keyboard frame is sent as CHROMA_CUSTOM2 (type 9): an 8x24 Color grid plus the 6x22 keys flagged with 0x01000000, so key placement is unchanged and only the underglow / wrist-rest LEDs read the grid. By default the grid carries an ambient spread of the key frame. Confirmed build placements sweep their material left to right, and chained placements (within 1.6 s) fill a wrist-rest combo meter that holds 1.4 s and fades. If the SDK rejects type 9, output falls back to the 6x22 frame for the session (`sdk_diagnostics.keyboard_mode`). `razer_control_lighting(action="configure", keyboard_extended=false)` switches back by hand. Which grid cells map to which underglow LEDs is undocumented; ask the user to confirm placement physically.
 - **Chroma Apps switch:** status reports `chroma_app` flags and a `warnings` entry when Synapse has Chroma Apps or this renderer (`pythonw.exe`) switched off. In that state SDK calls still return 0 and nothing is shown.
+
+- **Underglow and follow-through cues (0.2.24):** drawn on the 8x24 Color grid as alpha-blended layers (bottom to top): storm (purple creeping in from both ends, deeper the longer the storm banner stays visible; circle shrink itself is not detectable, so time in storm is the proxy), DJ / emote bass floor around the ring, dim blueprint #A7B4D1 on the wrist rest while the edit panel is open, a slow red heartbeat on the wrist rest only when HUD health is 1-30, a cyan shield-break split from the center, the build sweep / combo meter, and a gold elimination comet that laps the ring once in 1.5 s. Elimination and build-placement flashes then land on the mouse and, 80 ms later, the Bungee (0.4 s fade). Previews of `elimination`, `shield_break`, `storm` and `dj` include their underglow cue. Physical LED placement still needs the user's eyes.
 
 ## Controlling lighting
 

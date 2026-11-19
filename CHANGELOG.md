@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.24 — Underglow, wrist-rest and follow-through cues
+
+- Elimination: a gold comet laps the whole underglow ring once (1.5 s), starting and ending on the right side nearest the mouse.
+- Shield break: a cyan ring cracks white at the center of the underglow and splits toward both ends (1 s).
+- Storm: purple creeps in from both ends of the underglow, reaching further the longer the storm banner stays visible (full depth after 30 s). The game's circle shrink is not readable from the screen, so time in the storm stands in for it. Brief banner gaps under 3 s keep the depth; leaving the storm fades it over 1 s.
+- Low health: a slow red lub-dub heartbeat on the wrist rest only, while the HUD health bar reads 1-30 in a live match (not in menus or while spectating).
+- DJ / emotes: a bass floor glow around the underglow ring pulses with the music (audio pulse or the four lowest bands).
+- Edit mode: a dim blueprint blue (#A7B4D1) on the wrist rest while the edit panel is open.
+- Mouse and Bungee: elimination and build-placement flashes start on the underglow and finish on the mouse, then the Bungee 80 ms later (0.4 s fade). Device overrides now accept `(r, g, b, alpha)` cells that blend over the device's own frame color.
+- Previews of `elimination`, `shield_break`, `storm` and `dj` now include their underglow cue.
+- Validation: 186 offline tests pass (17 new). Underglow LED placement, the heartbeat's dependence on HUD health-bar accuracy, and the peripheral flashes need physical confirmation.
+
 ## 0.2.23 — Huntsman underglow and a livelier build pad
 
 - The keyboard frame is now sent as CHROMA_CUSTOM2 (8x24 Color grid plus flagged 6x22 keys), which reaches the Huntsman Elite underglow and wrist rest without moving any key. The grid carries an ambient spread of the scene by default. If the SDK rejects the extended frame, output falls back to the 6x22 frame for the session and records the reason in `keyboard_mode`. The new `keyboard_extended` configure option switches modes by hand.

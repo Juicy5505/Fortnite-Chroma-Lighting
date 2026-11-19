@@ -12,7 +12,8 @@ import tkinter as tk
 from tkinter import ttk
 from effects import EFFECTS, MODES, frame, compose, slot_overlay, bungee_overlay, held_rarity, lighting_summary, SelectionRipple
 from gameplay import Gameplay
-from builds import BuildPad
+from builds import BuildPad, MATERIALS
+from glow import Glow, follow, MOUSE_CELLS, BUNGEE_CELLS, LOW_HEALTH
 import keybinds
 from hud import Observer
 from output import LightingOutput
@@ -72,6 +73,7 @@ class App:
         self.observer = Observer(in_fortnite)
         self.gameplay = Gameplay()
         self.build_pad = BuildPad()
+        self.glow = Glow()
         self.selection_ripple = SelectionRipple()
         self.manual_mode = None
         self.chat_open = False
@@ -179,6 +181,17 @@ class App:
             self.root.report_callback_exception(*sys.exc_info())
         finally:
             self.root.after(33, self.tick)
+    @staticmethod
+    def glow_overrides(cue, overrides):
+        """Merge a Glow frame into the device override dict sent to the SDK."""
+        overrides=dict(overrides or {})
+        overrides['underglow']=cue['underglow']
+        for device,region in (('mouse',MOUSE_CELLS),('bungee',BUNGEE_CELLS)):
+            if cue[device]:
+                rgb,alpha=cue[device]
+                overrides[device]=follow(overrides.get(device),region,rgb,alpha)
+        return overrides
+
     def _tick(self):
         now = time.monotonic()
         foreground = in_fortnite()
@@ -272,6 +285,13 @@ class App:
             self.selection_ripple.observe(None,now,enabled=False)
             self.mode=self.manual_mode
             pixels=frame(self.mode,now-self.started,self.audio.bands,self.brightness.get(),dj_background=self.dj_background.get(),dj_motion=self.audio.motion)
+            # Previews of the underglow / peripheral cues for the events that have them.
+            if self.manual_mode in ('elimination','shield_break','storm','dj'):
+                cue=self.glow.frame(now,self.brightness.get(),
+                                    base=self.manual_mode if self.manual_mode in ('storm','dj') else 'idle',
+                                    history=[{'mode':self.manual_mode,'at':self.started}],
+                                    motion=self.audio.motion,bands=self.audio.bands)
+                overrides=self.glow_overrides(cue,{})
         else:
             action=self.gameplay.action
             # Build/edit feedback belongs solely to the numpad overlay.
@@ -292,8 +312,20 @@ class App:
             for (r,c),rgb in self.build_pad.overlay(now,self.brightness.get()).items():
                 pixels[r][c]=rgb
             overrides={'mouse':mouse,'bungee':bungee_overlay(slot_view,self.brightness.get())} if slot_view else {}
-            # Huntsman underglow/wrist rest (8x24 Color grid; key LEDs are unaffected).
-            overrides['underglow']=self.build_pad.underglow(now,self.brightness.get())
+            # Huntsman underglow/wrist rest (8x24 Color grid; key LEDs are unaffected):
+            # storm, DJ floor, edit blueprint, low-health heartbeat, shield split,
+            # build sweep, elimination comet, then mouse -> Bungee follow-through.
+            fresh=0 <= now-hud.observed <= 1.8
+            low=bool(fresh and hud.in_match and not hud.menu and not hud.spectating
+                     and hud.health is not None and 0 < hud.health <= LOW_HEALTH)
+            placed=self.build_pad.placements[-1] if self.build_pad.placements else None
+            cue=self.glow.frame(now,self.brightness.get(),base=self.gameplay.base,
+                                history=self.gameplay.history,low_health=low,
+                                editing=self.build_pad.editing,motion=self.audio.motion,
+                                bands=self.audio.bands,
+                                build=self.build_pad.underglow(now,self.brightness.get()),
+                                placement=(placed[0],MATERIALS[placed[1]]) if placed else None)
+            overrides=self.glow_overrides(cue,overrides)
         for r in range(6):
             for c in range(22):
                 self.canvas.itemconfig(self.keys[r][c],fill='#%02x%02x%02x'%pixels[r][c])
@@ -330,7 +362,7 @@ class App:
         self.detail.set(self.observer.status+'\n'+self.audio.status)
         if now-self.last_save>1:
             self.last_save=now
-            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.23','keyboard_extended':self.keyboard_extended,'chroma_app':dict(self.app_flags,problem=app_problem),'keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
+            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.24','keyboard_extended':self.keyboard_extended,'chroma_app':dict(self.app_flags,problem=app_problem),'keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
             tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2)); tmp.replace(STATE)
     def close(self):
         pause_for_session(ROOT, self.game_sessions)
