@@ -210,6 +210,25 @@ class HudTests(unittest.TestCase):
         self.assertEqual(hud.health,100)
         self.assertEqual(hud.shield,49)
 
+    def test_empty_shield_requires_an_aligned_zero_and_readable_health(self):
+        image = Image.new('RGB', (1920, 1080), (5, 5, 5))
+        ImageDraw.Draw(image).rectangle((60, 1000, 330, 1019), fill=(45, 182, 53))
+        bars = stat_bars(image)
+        health_row = ('100', .17, .934)
+        shield_zero = ('0', .17, .909)
+        hud = parse_hud(2, 10.3, '', '', [health_row, shield_zero], bars)
+        self.assertEqual(hud.shield, 0)
+        game = Gameplay()
+        previous = parse_hud(1, 10., '', '', [health_row, ('50', .17, .909)],
+                             dict(bars, shield=(.03, .909)))
+        game.tick(10., True, True, previous)
+        game.tick(10.3, True, True, hud)
+        self.assertEqual(game.action.mode, 'shield_break')
+        for rows in ([health_row], [shield_zero], [health_row, ('50', .17, .909)],
+                     [health_row, ('0', .17, .891)], [health_row, ('0', .10, .909)]):
+            with self.subTest(rows=rows):
+                self.assertIsNone(parse_hud(3, 10.5, '', '', rows, bars).shield)
+
     def test_storm_timer_and_emote_menu_do_not_activate(self):
         hud=parse_hud(1,10,'STORM EYE SHRINKING EMOTE','EMOTE',[])
         self.assertFalse(hud.storm)
@@ -424,6 +443,50 @@ class QuickbarAndEmoteTests(unittest.TestCase):
         self.tick(10.9,click=True)  # a new click cancels the emote and fires
         self.assertNotEqual(self.game.base,'dj')
         self.assertEqual(self.game.action.mode,'rifle')
+
+    def test_wheel_click_starts_dj_while_match_hud_is_hidden(self):
+        self.tick(10., moves={'emote_picker'})
+        self.tick(14., hud=self.hud(14., in_match=False))
+        self.assertTrue(self.game.snapshot()['emote_wheel_open'])
+        self.tick(14.2, hud=self.hud(14.2, in_match=False), click=True)
+        self.assertEqual(self.game.base, 'dj')
+        self.assertFalse(self.game.snapshot()['emote_wheel_open'])
+        self.tick(14.4, click=True)
+        self.assertIsNone(self.game.action)
+        self.tick(14.6)
+        self.tick(14.8, click=True)
+        self.assertEqual(self.game.base, 'idle')
+        self.assertEqual(self.game.action.mode, 'rifle')
+
+    def test_wheel_hold_release_and_movement_work_without_match_hud(self):
+        self.tick(10., moves={'emote_picker'}, held={'emote_picker'})
+        self.tick(10.6, hud=self.hud(10.6, in_match=False), held={'emote_picker'})
+        self.tick(10.8, hud=self.hud(10.8, in_match=False))
+        self.assertEqual(self.game.base, 'dj')
+        self.tick(11., hud=self.hud(11., in_match=False), moving=True)
+        self.assertEqual(self.game.base, 'idle')
+
+    def test_expired_wheel_does_not_consume_later_click(self):
+        self.tick(10., moves={'emote_picker'})
+        self.tick(18.1, click=True)
+        self.assertEqual(self.game.base, 'idle')
+        self.assertFalse(self.game.snapshot()['emote_wheel_open'])
+        self.assertEqual(self.game.action.mode, 'rifle')
+
+    def test_wheel_cannot_select_in_menu_chat_or_spectator_mode(self):
+        for state in ('menu', 'blocked', 'spectating'):
+            with self.subTest(state=state):
+                self.game = Gameplay()
+                self.tick(10., moves={'emote_picker'})
+                hud = self.hud(10.2, in_match=False, menu=state == 'menu',
+                               spectating=state == 'spectating')
+                self.tick(10.2, hud=hud, blocked=state == 'blocked', click=True)
+                self.assertEqual(self.game.base, 'idle')
+                self.assertFalse(self.game.snapshot()['emote_wheel_open'])
+
+    def test_missing_match_hud_cannot_start_new_wheel(self):
+        self.tick(10., hud=self.hud(10., in_match=False), moves={'emote_picker'})
+        self.assertFalse(self.game.snapshot()['emote_wheel_open'])
 
     def test_wheel_hold_and_release_starts_emote(self):
         self.tick(10.,moves=frozenset({'emote_picker'}),held=frozenset({'emote_picker'}))

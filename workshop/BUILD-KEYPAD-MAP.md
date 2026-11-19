@@ -1,6 +1,6 @@
 # Numpad build-shape map
 
-Status: **implemented in controller 0.2.27; live screen and hardware calibration pending**. The runtime consumes this JSON map. The runtime preview is exported from the actual Python renderer; the original map page remains an art-direction reference.
+Status: **implemented in controller 0.2.28; live screen and hardware calibration pending**. The runtime consumes this JSON map. The runtime preview is exported from the actual Python renderer; the original map page remains an art-direction reference.
 
 Open [the renderer preview](build-renderer-preview.html) to compare all four shapes, scrub wood / brick / metal placement animations and toggle individual 2x2 / 3x3 edit cells. Regenerate it with `python tools/export_build_preview.py`. The [original map preview](build-keypad-map.html) retains the side-by-side art references and rarity backgrounds.
 

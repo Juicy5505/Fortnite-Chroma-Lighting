@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.28 — Emote wheel and shield break detection
+
+- Keep the emote wheel active when it covers the match HUD. Clicking a selection or holding and releasing the wheel key starts DJ lighting. A wheel that has timed out no longer consumes the next click.
+- Detect a shield break when the blue fill disappears and the shield row still shows an explicit zero.
+
 ## 0.2.27 — Gameplay palette and wrist-rest feedback
 
 - Matched health, shield and four inventory rarities to locally sampled HUD pixels. The MCP effect catalog exposes the measured RGB values.

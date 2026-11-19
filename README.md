@@ -1,6 +1,6 @@
 # Fortnite Chroma Lighting
 
-Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.27** combines held weapon rarity colors, hotbar keys, mouse neighbors, Huntsman Elite underglow and wrist-rest cues, a Mouse Bungee V3 Chroma ring, consumables, match-moment cues (Victory Royale fireworks, knocked siren, healing bar, reload, damage) and an audio-reactive emote light show (kick rings, VU wrist rest, drops, rotating palettes).
+Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.28** combines held weapon rarity colors, hotbar keys, mouse neighbors, Huntsman Elite underglow and wrist-rest cues, a Mouse Bungee V3 Chroma ring, consumables, match-moment cues (Victory Royale fireworks, knocked siren, healing bar, reload, damage) and an audio-reactive emote light show (kick rings, VU wrist rest, drops, rotating palettes).
 
 On confirmed placement, the numpad wall rises in rows, the stairs climb diagonally, the floor fills from 4 to 6, and the cone closes at 8. The material shimmer flashes as it locks in, then fades into the held blueprint when you keep the same piece selected. A held blueprint has a slow scanline across its interior and pulses when you place. Each confirmed placement sweeps its material across the keyboard underglow, and quick chains fill a combo meter along the wrist rest. [Play the numpad preview](workshop/build-renderer-preview.html).
 

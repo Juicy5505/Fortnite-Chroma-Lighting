@@ -243,6 +243,13 @@ def stat_bars(image):
     return found
 
 
+def empty_shield_row(bars):
+    """A fully depleted shield has no blue fill to locate its readout."""
+    if 'shield' not in bars and 'health' in bars:
+        return bars['health'][1] - .025
+    return None
+
+
 def magazine_text(text):
     """Read only the separate magazine/reserve crop, never slot item counts."""
     # The current HUD puts the weapon caption on the next OCR line inside
@@ -307,14 +314,22 @@ def parse_hud(sequence, observed, center, item_text, stats_text, bars=None,
     values = {}
     # stats_text is a list of OCR lines with normalized bounding boxes. A plain
     # string is accepted for diagnostics but cannot authorize damage detection.
-    for kind,position in (bars or {}).items():
+    bars = bars or {}
+    stat_lines = stats_text if isinstance(stats_text, list) else []
+    for kind,position in bars.items():
         aligned=[]
-        for text,x,y in stats_text if isinstance(stats_text,list) else []:
+        for text,x,y in stat_lines:
             match = re.fullmatch(r'\s*(100|[1-9]?\d)\s*',text)
             if match and abs(y-position[1]) < .012 and abs(x-position[0]) < .16:
                 aligned.append((abs(y-position[1]),int(match[1])))
         if aligned:
             values[kind]=min(aligned)[1]
+    empty_row = empty_shield_row(bars)
+    if 'health' in values and empty_row is not None and any(
+        text.strip() == '0' and .166 <= x <= .19 and abs(y-empty_row) < .010
+        for text, x, y in stat_lines
+    ):
+        values['shield'] = 0
     in_match = bool(values) or bool(selection and weapon and ammo is not None)
     notice = next((name for name,pattern in (
         ('victory',r'\bvictory royale\b'),('eliminated',r'\byou placed\b|\beliminated by\b'),
@@ -404,7 +419,11 @@ class Observer:
                     item=await read(shot.crop((int(w*.56),int(h*.875),int(w*.753),int(h*.94))),scale=4)
                     bars=stat_bars(shot)
                     stats=[]
-                    for kind,(_,row) in bars.items():
+                    rows = [row for _, row in bars.values()]
+                    empty_row = empty_shield_row(bars)
+                    if empty_row is not None:
+                        rows.append(empty_row)
+                    for row in rows:
                         x,y=int(w*.166),int(h*(row-.012))
                         stats.extend(await read(shot.crop((x,y,int(w*.19),int(h*(row+.012)))),(x,y),(w,h),True,scale=4))
                     ammo=await read(shot.crop((int(w*.704),int(h*.892),int(w*.741),int(h*.925))),scale=4)

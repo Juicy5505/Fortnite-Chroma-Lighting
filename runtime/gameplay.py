@@ -113,6 +113,7 @@ class Gameplay:
             self.equip_pending_until = 0.
             self.building = False
             self.emoting_since = self.picker_since = None
+            self.picker_held = False
             self.last_notice = None
         self.previous, self.hud = previous, hud
         same_selection = hud.selection is not None and hud.selection == previous.selection
@@ -181,6 +182,7 @@ class Gameplay:
             self.building = False
             self.emoting_since = None
             self.picker_since = None
+            self.picker_held = False
             self.enabled_last_tick = False
             return
         self.enabled_last_tick = True
@@ -193,17 +195,20 @@ class Gameplay:
             self.action = None
         if not click:
             self.swallow_click = False
-        if live and not self.hud.spectating:
-            if self.emote(now,moves,held,moving,click and not self.last_click):
-                self.swallow_click = True
+        emote_blocked = blocked or (fresh and (self.hud.menu or self.hud.spectating))
+        if emote_blocked:
+            self.emoting_since = self.picker_since = None
+            self.picker_held = False
         else:
-            if blocked or (fresh and self.hud.menu):
-                self.picker_since = None
-            if now-self.last_match > 3:
-                self.emoting_since = self.picker_since = None
+            # The emote wheel can hide both the health and quickbar HUD.
+            if self.emoting_since is not None and now-max(self.last_match, self.emoting_since) > PICKER_TIMEOUT:
+                self.emoting_since = None
+            if live or self.picker_since is not None or self.emoting_since is not None:
+                if self.emote(now, moves, held, moving, click and not self.last_click, allow_start=live):
+                    self.swallow_click = True
         # Emote music wins over the storm scene; the player chose to dance.
-        emoting = self.emoting_since is not None or (fresh and self.hud.emote)
-        self.base = ('dj' if emoting and not (fresh and self.hud.menu) else
+        emoting = not emote_blocked and (self.emoting_since is not None or (fresh and self.hud.emote))
+        self.base = ('dj' if emoting else
                      'storm' if fresh and self.hud.storm and not self.hud.menu else 'idle')
         if not live:
             # Notification effects may appear after HUD disappears (Victory/Placed).
@@ -319,15 +324,17 @@ class Gameplay:
         self.emoting_since = now
         self.history = (self.history+[dict(mode='dj',evidence=evidence,rarity=None,at=round(now,3))])[-16:]
 
-    def emote(self, now, moves, held, moving, edge):
+    def emote(self, now, moves, held, moving, edge, *, allow_start):
         """Emote keybind inference. Returns True when this click picked from the wheel."""
         picked = False
-        if 'emote' in moves:
+        if self.picker_since is not None and (now-self.picker_since > PICKER_TIMEOUT or moves & EMOTE_CANCEL):
+            self.picker_since = None
+        if allow_start and 'emote' in moves:
             self.picker_since = None
             self.start_emote(now,'emote key (keybind inference)')
         elif 'emote_picker' in moves:
             # Tap toggles the wheel; a second tap closes it without an emote.
-            self.picker_since = None if self.picker_since is not None else now
+            self.picker_since = now if allow_start and self.picker_since is None else None
         elif self.picker_since is not None:
             if edge:
                 picked = True
@@ -336,8 +343,6 @@ class Gameplay:
             elif self.picker_held and 'emote_picker' not in held and now-self.picker_since >= .4:
                 self.picker_since = None
                 self.start_emote(now,'emote wheel hold + release (keybind inference)')
-            elif now-self.picker_since > PICKER_TIMEOUT or moves & EMOTE_CANCEL:
-                self.picker_since = None
         self.picker_held = 'emote_picker' in held
         if self.emoting_since is not None and self.emoting_since < now:
             if moving or (edge and not picked) or moves & EMOTE_CANCEL or now-self.emoting_since > EMOTE_MAX:
