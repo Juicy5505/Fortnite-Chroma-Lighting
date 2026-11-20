@@ -8,6 +8,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
 from controller import App
 
 
+class ThreadPoolTests(unittest.TestCase):
+    def test_numeric_thread_pools_are_capped_before_numpy_loads(self):
+        import os
+        import subprocess
+        runtime = str(Path(__file__).resolve().parents[1] / 'runtime')
+        env = {k: v for k, v in os.environ.items() if not k.endswith('_NUM_THREADS')}
+        code = ('import sys,os; sys.path.insert(0, sys.argv[1]); import controller; '
+                "print(os.environ['OPENBLAS_NUM_THREADS'], os.environ['OMP_NUM_THREADS'], 'numpy' in sys.modules)")
+        out = subprocess.run([sys.executable, '-c', code, runtime], env=env, capture_output=True,
+                             text=True, timeout=60, check=True).stdout.split()
+        self.assertEqual(out[:2], ['1', '1'])
+
+
 class ControllerRecoveryTests(unittest.TestCase):
     def test_status_file_access_denied_does_not_end_the_frame_loop(self):
         app = App.__new__(App)

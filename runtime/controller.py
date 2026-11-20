@@ -8,6 +8,10 @@ import sys
 from pathlib import Path
 import time
 import uuid
+# The frames, HUD crops and audio FFTs are tiny arrays. Multi-threaded BLAS/OpenMP
+# pools only spin-wait on them (measured ~3.7 cores live), so cap them before numpy loads.
+for _pool in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ.setdefault(_pool, '1')
 import tkinter as tk
 from tkinter import ttk
 from effects import EFFECTS, MODES, frame, compose, slot_overlay, bungee_overlay, held_rarity, lighting_summary, SelectionRipple

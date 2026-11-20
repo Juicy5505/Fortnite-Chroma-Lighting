@@ -43,7 +43,7 @@ It is driven through the Razer Chroma SDK. It infers game state only from the sc
 | `runtime/music.py` | 0.2.25 music/emote director: kick rings, treble sparkles, wrist-rest VU, drops, rotating palettes, mouse level fill, Bungee band arcs, emote-wheel spinner. |
 | `runtime/server.py` | `razer-local` MCP server (stdio). |
 | `runtime/watchdog.py` | Hidden supervisor started by the Windows Startup shortcut. |
-| `tests/` | Offline unittest suite (245 tests at 0.2.30). |
+| `tests/` | Offline unittest suite (246 tests at 0.2.30). |
 | `workshop/` | Previews, catalogs and the build keypad map. |
 | `tools/` | Packaging, release and restart helpers. `tools/storyboard.py` renders `workshop/storyboard.html` from the real cue code (`render(names)` is also used by the agent app). `tools/watch_screen.py` is the owner-requested gameplay screen watch (frames go to `%TEMP%\fortnite-chroma-watch` (outside the repo); delete them after review). |
 
