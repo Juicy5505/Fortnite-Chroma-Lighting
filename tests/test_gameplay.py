@@ -488,6 +488,29 @@ class QuickbarAndEmoteTests(unittest.TestCase):
         self.tick(10., hud=self.hud(10., in_match=False), moves={'emote_picker'})
         self.assertFalse(self.game.snapshot()['emote_wheel_open'])
 
+    def test_wheel_opens_just_after_the_wheel_hides_the_match_hud(self):
+        # The capture can land after the wheel already hid the HUD.
+        self.tick(10.)
+        self.tick(11.2, hud=self.hud(11.2, in_match=False), moves={'emote_picker'})
+        self.assertTrue(self.game.snapshot()['emote_wheel_open'])
+        self.tick(11.4, hud=self.hud(11.4, in_match=False), click=True)
+        self.assertEqual(self.game.base, 'dj')
+
+    def test_wheel_grace_expires_and_never_allows_the_direct_emote_key(self):
+        self.tick(10.)
+        self.tick(11.7, hud=self.hud(11.7, in_match=False), moves={'emote_picker'})
+        self.assertFalse(self.game.snapshot()['emote_wheel_open'])
+        self.game = Gameplay()
+        self.tick(10.)
+        self.tick(11., hud=self.hud(11., in_match=False), moves={'emote'})
+        self.assertEqual(self.game.base, 'idle')
+
+    def test_menu_clears_the_wheel_grace(self):
+        self.tick(10.)
+        self.tick(10.3, hud=self.hud(10.3, in_match=False, menu=True))
+        self.tick(10.6, hud=self.hud(10.6, in_match=False), moves={'emote_picker'})
+        self.assertFalse(self.game.snapshot()['emote_wheel_open'])
+
     def test_wheel_hold_and_release_starts_emote(self):
         self.tick(10.,moves=frozenset({'emote_picker'}),held=frozenset({'emote_picker'}))
         self.tick(10.3,held=frozenset({'emote_picker'}))

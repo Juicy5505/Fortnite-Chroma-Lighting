@@ -6,6 +6,15 @@ import threading
 import time
 
 
+def band_spectrum(samples, window, masks):
+    import numpy as np
+
+    # Mix magnitudes so phase differences between stereo channels preserve energy.
+    spectra = np.abs(np.fft.rfft(samples * window[:, None], axis=0)) / len(samples)
+    spectrum = spectra.mean(axis=1)
+    return [float(np.max(spectrum[mask], initial=0)) for mask in masks]
+
+
 class SpectrumEnvelope:
     """Normalize audio, with immediate attack and decay measured in seconds.
 
@@ -89,6 +98,7 @@ class Audio:
             channels = int(device['maxInputChannels'])
             edges = np.geomspace(60, min(16000, rate / 2), 23)
             freqs = np.fft.rfftfreq(2048, 1 / rate)
+            masks = [(freqs >= low) & (freqs < high) for low, high in zip(edges[:-1], edges[1:])]
             window = np.hanning(2048)
             envelope = SpectrumEnvelope()
             motion = MusicMotion()
@@ -99,10 +109,8 @@ class Audio:
                 self.status = 'Audio loopback: ' + device['name']
                 while not self.stop_event.is_set():
                     samples = np.frombuffer(stream.read(2048, exception_on_overflow=False),
-                                            dtype=np.float32).reshape(-1, channels).mean(axis=1)
-                    spectrum = np.abs(np.fft.rfft(samples * window)) / len(samples)
-                    values = [float(np.max(spectrum[(freqs >= a) & (freqs < b)], initial=0))
-                              for a, b in zip(edges[:-1], edges[1:])]
+                                            dtype=np.float32).reshape(-1, channels)
+                    values = band_spectrum(samples, window, masks)
                     now = time.monotonic()
                     scale, decay = self.settings
                     self.bands = envelope.step(values, now - previous, scale, decay)

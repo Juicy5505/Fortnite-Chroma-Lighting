@@ -261,15 +261,17 @@ class Glow:
         strength, depth = self.storm_state(base == 'storm', now)
         layer(storm(strength, depth, now, brightness))
         keys, mouse_cells, bungee_cells = {}, {}, {}
-        if base == 'dj':
+        if wheel_open:
+            layer(music.wheel_spinner(now, brightness))
+            keys = music.wheel_spinner(now, brightness, music.WHEEL_KEYS)
+            mouse_cells, bungee_cells = music.wheel_peripherals(now, brightness)
+        elif base == 'dj':
             state = self.music.step(now, motion, bands)
             layer(dj_floor(motion, bands, brightness, state['colors']))
             layer(music.underglow(state, brightness))
             keys = music.drop_keys(state, brightness)
             mouse_cells = music.mouse(state, brightness)
             bungee_cells = music.bungee(state, brightness)
-        elif wheel_open:
-            layer(music.wheel_spinner(now, self.music.colors(now), brightness))
         if editing:
             layer(edit_rest(brightness))
         if reboot_wait:

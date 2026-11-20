@@ -20,7 +20,7 @@ Use the `razer-local` MCP server. Everything it touches is on this PC: the insta
 - `control_active: true` in diagnostics means Chroma gave this app output ownership. False while Fortnite is closed is normal.
 - Everything automatic is inference from the visible English HUD (1920x1080 calibration) and from the user's own Fortnite keybinds (read-only from `ClientSettings.Sav`). None of it is game telemetry.
 
-## What the controller does (0.2.28)
+## What the controller does (0.2.29)
 
 Read `hud_rgb` from `razer_list_effects` for the measured health, shield and inventory colors. A numeric loss creates a wrist-rest meter with a receding pale edge. A confirmed magazine refill lights every wrist-rest segment immediately and sweeps a glint across the held rarity. The wheel spinner follows the charcoal sectors and pale glyphs of the picker. The Reboot card beacon sends two pulses outward while the HUD shows the reboot prompt. The 0.45 s trail and 0.70 s glint are lighting design timings.
 

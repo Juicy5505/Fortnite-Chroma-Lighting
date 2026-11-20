@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.29 — Live emote wheel and audio response
+
+- The emote wheel now opens when the capture lands just after the wheel has already hidden the match HUD (1.5 s grace after the last live match HUD). Menus, chat and spectating clear the grace, and the direct emote key still needs a live match HUD.
+- An open wheel takes over from the DJ show: a white glyph chases around the underglow, an eight-key ring on the keyboard, the mouse rows and the Bungee columns, then the DJ show resumes when the wheel closes.
+- Audio bands mix per-channel FFT magnitudes instead of averaging the stereo samples first, so out-of-phase stereo content no longer cancels to silence. Band masks are precomputed once per stream.
+- Tests: wheel grace, menu reset, wheel-over-DJ priority, peripheral spinner path and the stereo band spectrum (237 tests).
+
 ## 0.2.28 — Emote wheel and shield break detection
 
 - Keep the emote wheel active when it covers the match HUD. Clicking a selection or holding and releasing the wheel key starts DJ lighting. A wheel that has timed out no longer consumes the next click.

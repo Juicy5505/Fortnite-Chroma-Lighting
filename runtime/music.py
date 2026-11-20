@@ -258,19 +258,28 @@ def quiet_glow(now, colors, brightness=1.):
 
 WHEEL_PLATE = (47, 48, 48)
 WHEEL_GLYPH = (252, 253, 253)
+WHEEL_KEYS = ((2, 5), (2, 6), (2, 7), (3, 8), (4, 7), (4, 6), (4, 5), (3, 4))
 
 
-def wheel_spinner(now, colors, brightness=1.):
-    """Emote wheel open: a bright segment chases around the underglow like the wheel."""
+def wheel_spinner(now, brightness=1., path=RING):
+    """Chase a white glyph around the given device path."""
     cells = {}
-    head = (now / WHEEL_PERIOD % 1.) * len(RING)
-    for i, cell in enumerate(RING):
-        behind = (head - i) % len(RING)
+    head = (now / WHEEL_PERIOD % 1.) * len(path)
+    width = max(1.5, 8 * len(path) / len(RING))
+    for i, cell in enumerate(path):
+        behind = (head - i) % len(path)
         put(cells, cell, _scaled(WHEEL_PLATE, brightness), .65)
-        if behind <= 8:
+        if behind <= width:
             put(cells, cell, _scaled(WHEEL_GLYPH, brightness),
-                (1 - behind / 8) ** 1.5 * .85)
+                (1 - behind / width) ** 1.5 * .85)
     return cells
+
+
+def wheel_peripherals(now, brightness=1.):
+    mouse_rows = wheel_spinner(now, brightness, tuple((r, 0) for r in range(MOUSE_ROWS)))
+    bungee_cols = wheel_spinner(now, brightness, tuple((0, c) for c in range(BUNGEE_COLS)))
+    return ({(r, c): mouse_rows[r, 0] for r in range(MOUSE_ROWS) for c in range(MOUSE_COLS)},
+            {(r, c): bungee_cols[0, c] for r in range(BUNGEE_ROWS) for c in range(BUNGEE_COLS)})
 
 
 def underglow(state, brightness=1.):

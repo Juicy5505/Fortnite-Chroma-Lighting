@@ -7,7 +7,37 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
-from audio import Audio, SpectrumEnvelope
+from audio import Audio, SpectrumEnvelope, band_spectrum
+
+
+class BandSpectrumTests(unittest.TestCase):
+    def setUp(self):
+        import numpy as np
+        self.np = np
+        rate = 48000
+        self.window = np.hanning(2048)
+        freqs = np.fft.rfftfreq(2048, 1 / rate)
+        edges = np.geomspace(60, 16000, 23)
+        self.masks = [(freqs >= a) & (freqs < b) for a, b in zip(edges[:-1], edges[1:])]
+        t = np.arange(2048) / rate
+        self.tone = np.sin(2 * np.pi * 1000 * t).astype(np.float32)
+
+    def test_opposite_phase_stereo_keeps_its_energy(self):
+        # Averaging channels first cancelled this to silence (pre-0.2.29 bug).
+        stereo = self.np.stack([self.tone, -self.tone], axis=1)
+        mono = self.tone[:, None]
+        self.assertGreater(max(band_spectrum(stereo, self.window, self.masks)), .1)
+        for a, b in zip(band_spectrum(stereo, self.window, self.masks),
+                        band_spectrum(mono, self.window, self.masks)):
+            self.assertAlmostEqual(a, b, places=5)
+
+    def test_tone_lands_in_its_band_and_silence_is_zero(self):
+        values = band_spectrum(self.tone[:, None], self.window, self.masks)
+        self.assertEqual(len(values), 22)
+        peak = values.index(max(values))
+        self.assertTrue(self.masks[peak][round(1000 * 2048 / 48000)])
+        silent = band_spectrum(self.np.zeros((2048, 2), self.np.float32), self.window, self.masks)
+        self.assertEqual(silent, [0.] * 22)
 
 
 class AudioTests(unittest.TestCase):

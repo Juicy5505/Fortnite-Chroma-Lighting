@@ -155,12 +155,36 @@ class GlowIntegrationTests(unittest.TestCase):
         self.assertTrue(out['bungee_cells'])
         self.assertIn((WRIST, 12), out['underglow'])
 
-    def test_wheel_spinner_only_when_not_emoting(self):
+    def test_wheel_spinner_covers_underglow_keys_mouse_and_bungee(self):
         g = glow.Glow()
         spin = g.frame(1., wheel_open=True)
         self.assertEqual(set(spin['underglow']), set(RING))
-        self.assertFalse(spin['mouse_cells'])
+        self.assertEqual(set(spin['keys']), set(music.WHEEL_KEYS))
+        self.assertEqual(set(spin['mouse_cells']),
+                         {(r, c) for r in range(music.MOUSE_ROWS) for c in range(music.MOUSE_COLS)})
+        self.assertEqual(set(spin['bungee_cells']),
+                         {(r, c) for r in range(music.BUNGEE_ROWS) for c in range(music.BUNGEE_COLS)})
         self.assertEqual(glow.Glow().frame(1.)['underglow'], {})
+
+    def test_wheel_keys_ring_the_keyboard_inside_the_grid(self):
+        self.assertEqual(len(set(music.WHEEL_KEYS)), 8)
+        self.assertTrue(all(0 <= r < 6 and 0 <= c < 22 for r, c in music.WHEEL_KEYS))
+
+    def test_wheel_glyph_travels_along_the_mouse(self):
+        def brightest(now):
+            mouse, _ = music.wheel_peripherals(now)
+            return max(range(music.MOUSE_ROWS), key=lambda r: mouse[r, 0][0])
+        rows = {brightest(t * music.WHEEL_PERIOD / 4) for t in range(4)}
+        self.assertGreater(len(rows), 1)
+        mouse, bungee = music.wheel_peripherals(.3, brightness=0.)
+        self.assertTrue(all(max(v[:3]) == 0 for v in [*mouse.values(), *bungee.values()]))
+
+    def test_open_wheel_replaces_the_dj_show_until_it_closes(self):
+        g = glow.Glow()
+        out = g.frame(1., base='dj', wheel_open=True, motion=motion(.9, .3, .4), bands=[.4] * 22)
+        self.assertEqual(set(out['keys']), set(music.WHEEL_KEYS))
+        dj = g.frame(1.05, base='dj', motion=motion(.9, .3, .4), bands=[.4] * 22)
+        self.assertNotEqual(set(dj['keys']), set(music.WHEEL_KEYS))
 
     def test_controller_merges_music_cells_under_flash(self):
         import controller

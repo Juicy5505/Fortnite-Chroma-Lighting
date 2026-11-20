@@ -14,6 +14,7 @@ BUILD_IDLE = 10.  # build mode is forgotten after this long without build input
 SLOT_MEMORY = 45.  # quickbar rarities are forgotten after this long without a visible quickbar
 EMOTE_MAX = 90.    # an inferred emote ends after this long even without other input
 PICKER_TIMEOUT = 8.
+PICKER_HUD_GRACE = 1.5
 # Inputs that end an emote (or close the emote wheel) in Fortnite.
 EMOTE_CANCEL = frozenset(('jump','crouch','build','build_toggle','edit','use','pickaxe','slots'))
 
@@ -77,6 +78,7 @@ class Gameplay:
         self.input_blocked = False
         self.base = 'idle'
         self.last_match = -100.
+        self.last_player_match = float('-inf')
         self.equip_pending_until = 0.
         self.building = False
         self.last_build_input = -100.
@@ -177,6 +179,7 @@ class Gameplay:
             self.base = 'idle'
             self.last_notice = None
             self.last_match = -100.
+            self.last_player_match = float('-inf')
             self.last_swing = -100.
             self.equip_pending_until = 0.
             self.building = False
@@ -197,14 +200,19 @@ class Gameplay:
             self.swallow_click = False
         emote_blocked = blocked or (fresh and (self.hud.menu or self.hud.spectating))
         if emote_blocked:
+            self.last_player_match = float('-inf')
             self.emoting_since = self.picker_since = None
             self.picker_held = False
         else:
+            if live:
+                self.last_player_match = self.hud.observed
+            allow_wheel = now - self.last_player_match <= PICKER_HUD_GRACE
             # The emote wheel can hide both the health and quickbar HUD.
             if self.emoting_since is not None and now-max(self.last_match, self.emoting_since) > PICKER_TIMEOUT:
                 self.emoting_since = None
-            if live or self.picker_since is not None or self.emoting_since is not None:
-                if self.emote(now, moves, held, moving, click and not self.last_click, allow_start=live):
+            if live or allow_wheel or self.picker_since is not None or self.emoting_since is not None:
+                if self.emote(now, moves, held, moving, click and not self.last_click,
+                              allow_direct=live, allow_wheel=allow_wheel):
                     self.swallow_click = True
         # Emote music wins over the storm scene; the player chose to dance.
         emoting = not emote_blocked and (self.emoting_since is not None or (fresh and self.hud.emote))
@@ -324,17 +332,17 @@ class Gameplay:
         self.emoting_since = now
         self.history = (self.history+[dict(mode='dj',evidence=evidence,rarity=None,at=round(now,3))])[-16:]
 
-    def emote(self, now, moves, held, moving, edge, *, allow_start):
+    def emote(self, now, moves, held, moving, edge, *, allow_direct, allow_wheel):
         """Emote keybind inference. Returns True when this click picked from the wheel."""
         picked = False
         if self.picker_since is not None and (now-self.picker_since > PICKER_TIMEOUT or moves & EMOTE_CANCEL):
             self.picker_since = None
-        if allow_start and 'emote' in moves:
+        if allow_direct and 'emote' in moves:
             self.picker_since = None
             self.start_emote(now,'emote key (keybind inference)')
         elif 'emote_picker' in moves:
             # Tap toggles the wheel; a second tap closes it without an emote.
-            self.picker_since = now if allow_start and self.picker_since is None else None
+            self.picker_since = now if allow_wheel and self.picker_since is None else None
         elif self.picker_since is not None:
             if edge:
                 picked = True
