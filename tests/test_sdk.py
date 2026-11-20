@@ -73,13 +73,14 @@ class NativeTests(unittest.TestCase):
         for export, effect, rows, cols in DEVICES.values():
             call, = getattr(sdk.dll, export).calls
             self.assertEqual(call[0], effect)
+            self.assertIsNone(call[2])  # NULL effect ID: applied immediately, nothing stored
             colors = getattr(sdk.dll, export).colors[0]
             self.assertEqual(list(colors), [0x030201] * (rows * cols))
-        self.assertEqual(len(sdk.dll.SetEffect.calls), 6)
-        sdk.send([[(1, 2, 3)] * 22 for _ in range(6)])
-        self.assertEqual(len(sdk.dll.DeleteEffect.calls), 0)
+        self.assertEqual(len(sdk.dll.SetEffect.calls), 0)
+        self.assertEqual(sdk.diagnostics['effect_mode'], 'immediate')
+        self.assertEqual(sdk.diagnostics['retained_effects'], 0)
 
-    def test_replaced_frames_survive_delivery_and_are_eventually_released(self):
+    def test_unchanged_frames_are_skipped_then_reasserted(self):
         sdk = self.sdk()
         pixels = [[(1, 2, 3)] * 22 for _ in range(6)]
         with patch('sdk.time.monotonic', return_value=10):
@@ -87,9 +88,29 @@ class NativeTests(unittest.TestCase):
             sdk.send(pixels)
         with patch('sdk.time.monotonic', return_value=10.9):
             sdk.send(pixels)
-        self.assertEqual(len(sdk.dll.DeleteEffect.calls), 0)
+        self.assertEqual(len(sdk.dll.CreateMouseEffect.calls), 1)
+        self.assertEqual(sdk.diagnostics['skipped_frames'], 12)
+        self.assertEqual(sdk.diagnostics['stages']['mouse'], {'skipped': True})
         with patch('sdk.time.monotonic', return_value=11.1):
             sdk.send(pixels)
+        self.assertEqual(len(sdk.dll.CreateMouseEffect.calls), 2)
+        with patch('sdk.time.monotonic', return_value=11.2):
+            sdk.send([[(9, 9, 9)] * 22 for _ in range(6)])
+        self.assertEqual(len(sdk.dll.CreateMouseEffect.calls), 3)
+
+    def test_effect_id_fallback_keeps_replaced_frames_alive_then_releases(self):
+        sdk = self.sdk()
+        sdk.immediate = False
+        frame = lambda v: [[(v, 2, 3)] * 22 for _ in range(6)]
+        with patch('sdk.time.monotonic', return_value=10):
+            sdk.send(frame(1))
+            sdk.send(frame(2))
+        with patch('sdk.time.monotonic', return_value=10.9):
+            sdk.send(frame(3))
+        self.assertEqual(len(sdk.dll.SetEffect.calls), 18)
+        self.assertEqual(len(sdk.dll.DeleteEffect.calls), 0)
+        with patch('sdk.time.monotonic', return_value=11.1):
+            sdk.send(frame(4))
         self.assertEqual(len(sdk.dll.DeleteEffect.calls), 6)
         self.assertEqual(sdk.diagnostics['retained_effects'], 18)
         dll = sdk.dll
@@ -98,6 +119,21 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(len(dll.UnInit.calls), 1)
         self.assertFalse(sdk.retired_effects)
         self.assertFalse(sdk.active_effects)
+        self.assertFalse(sdk.delivered)
+
+    def test_rejected_immediate_frames_switch_the_session_to_effect_ids(self):
+        sdk = self.sdk()
+
+        class NullRejecting(FakeFunction):
+            def __call__(self, *args):
+                super().__call__(*args)
+                return 87 if args[2] is None else 0
+        sdk.dll.CreateMouseEffect = NullRejecting(count=9 * 7)
+        result = sdk.send([[(1, 2, 3)] * 22 for _ in range(6)])
+        self.assertEqual(result['mouse'], 0)
+        self.assertFalse(sdk.immediate)
+        self.assertIn('87', sdk.diagnostics['effect_mode'])
+        self.assertEqual(sdk.diagnostics['stages']['mouse']['mode'], 'effect-id')
 
     def test_inactive_and_unknown_control_are_distinct(self):
         sdk = self.sdk()

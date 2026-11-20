@@ -123,9 +123,14 @@ class Chroma:
         # The SDK service consumes effects asynchronously. Keep replaced frames
         # alive across its delivery interval instead of deleting them at once.
         self.effect_retention_seconds = 1.0
+        # NULL effect IDs apply a frame without creating a stored effect object.
+        # The per-frame create/set/delete cycle grew the process by ~3 MB/s.
+        self.immediate = os.environ.get('FORTNITE_CHROMA_IMMEDIATE', '1') != '0'
+        self.delivered = {}
+        self.reassert_seconds = 1.0
         self.diagnostics = {'backend': 'RzChromatic64 Unicode core',
                             'frames_sent': 0, 'changed_frames': 0,
-                            'control_active': None}
+                            'skipped_frames': 0, 'control_active': None}
         self._next_probe = 0.
         # CHROMA_CUSTOM2 adds the 8x24 Color grid the Huntsman Elite underglow
         # reads. A nonzero create falls back to the 6x22 effect for the session.
@@ -196,76 +201,99 @@ class Chroma:
             connections=connections, probed_at=time.time())
         self._next_probe = time.monotonic() + 1.
 
+    def _deliver(self, device, key, create):
+        """Apply one device frame. ``create(pointer)`` calls the native Create*Effect.
+
+        Immediate mode passes a NULL effect ID, which the core API documents as
+        "apply now, keep nothing": no per-frame effect object exists, so there is
+        nothing to set, retain or delete. Frames identical to the last delivered
+        one are skipped, with a periodic re-assert in case another app took over.
+        """
+        now = time.monotonic()
+        previous = self.delivered.get(device)
+        if previous and previous[0] == key and now - previous[1] < self.reassert_seconds:
+            self.diagnostics['skipped_frames'] += 1
+            return 0, {'skipped': True}
+        immediate_rc = None
+        if self.immediate:
+            immediate_rc = int(create(None))
+            if immediate_rc == 0:
+                self.delivered[device] = (key, now)
+                return 0, {'create': 0, 'mode': 'immediate'}
+        effect_id = EffectId()
+        created = int(create(C.byref(effect_id)))
+        activated = int(self.dll.SetEffect(effect_id)) if created == 0 else None
+        if created == 0:
+            if activated == 0:
+                previous_id = self.active_effects.get(device)
+                self.active_effects[device] = effect_id
+                if previous_id is not None:
+                    self.retired_effects.append((now, previous_id))
+                self.delivered[device] = (key, now)
+                if immediate_rc:
+                    # The NULL-ID call failed where an effect ID works: this SDK
+                    # build does not support immediate frames. Stay on IDs.
+                    self.immediate = False
+                    self.diagnostics['effect_mode'] = f'effect-id (immediate returned {immediate_rc})'
+            else:
+                self.dll.DeleteEffect(effect_id)
+        return created or activated or 0, {'create': created, 'activate': activated, 'mode': 'effect-id'}
+
     def send(self, pixels, overrides=None):
         if not self.dll:
             raise RuntimeError('SDK is not initialized')
         results = {}
         stages = {}
+        overrides = overrides or {}
         for device, (export, effect, _, _) in DEVICES.items():
             rows, cols = self.geometry[device]
             colors = device_pixels(pixels, rows, cols)
-            for (r, c), rgb in (overrides or {}).get(device, {}).items():
+            for (r, c), rgb in overrides.get(device, {}).items():
                 if 0 <= r < rows and 0 <= c < cols:
                     colors[r*cols+c] = blend(colors[r*cols+c], rgb)
-            effect_id = EffectId()
-            created = None
+            native = getattr(self.dll, export)
+            result = stage = None
             if device == 'keyboard' and self.keyboard_extended:
                 keys = [colors[r*cols:(r+1)*cols] for r in range(rows)]
-                grid = underglow.compose(keys, (overrides or {}).get('underglow'))
+                grid = underglow.compose(keys, overrides.get('underglow'))
                 values = underglow.buffer(keys, grid)
                 data = (C.c_uint32 * len(values))(*values)
-                created = int(getattr(self.dll, export)(underglow.EFFECT_TYPE, C.byref(data), C.byref(effect_id)))
-                if created:
+                result, stage = self._deliver(device, ('extended', tuple(values)),
+                    lambda pointer: native(underglow.EFFECT_TYPE, C.byref(data), pointer))
+                if stage.get('create'):
                     self.keyboard_extended = False
-                    self.diagnostics['keyboard_mode'] = f'standard (extended create returned {created})'
-                    effect_id = EffectId()
-                    created = None
-            if created is None:
-                data = (C.c_uint32 * len(colors))(*(r | g << 8 | b << 16 for r, g, b in colors))
-                created = int(getattr(self.dll, export)(effect, C.byref(data), C.byref(effect_id)))
-            activated = int(self.dll.SetEffect(effect_id)) if created == 0 else None
-            stages[device] = {'create': created, 'activate': activated}
-            results[device] = created or activated or 0
-            if created == 0:
-                if activated == 0:
-                    previous = self.active_effects.get(device)
-                    self.active_effects[device] = effect_id
-                    if previous is not None:
-                        self.retired_effects.append((time.monotonic(), previous))
-                else:
-                    self.dll.DeleteEffect(effect_id)
+                    self.diagnostics['keyboard_mode'] = f'standard (extended create returned {stage["create"]})'
+                    result = stage = None
+            if stage is None:
+                values = tuple(r | g << 8 | b << 16 for r, g, b in colors)
+                data = (C.c_uint32 * len(values))(*values)
+                result, stage = self._deliver(device, values,
+                    lambda pointer: native(effect, C.byref(data), pointer))
+            stages[device], results[device] = stage, result
         for target in self.bungees:
-            device='bungee:'+target['id']
-            data=CustomEffect()
+            device = 'bungee:' + target['id']
+            data = CustomEffect()
             # Razer core API requires the full structure size, unlike the editor helper.
-            data.Size=C.sizeof(CustomEffect)
-            rows,cols=target['rows'],target['cols']
-            colors=device_pixels(pixels,rows,cols)
-            for (r,c),rgb in (overrides or {}).get('bungee',{}).items():
+            data.Size = C.sizeof(CustomEffect)
+            rows, cols = target['rows'], target['cols']
+            colors = device_pixels(pixels, rows, cols)
+            for (r, c), rgb in overrides.get('bungee', {}).items():
                 if 0 <= r < rows and 0 <= c < cols:
-                    colors[r*cols+c]=blend(colors[r*cols+c],rgb)
+                    colors[r*cols+c] = blend(colors[r*cols+c], rgb)
+            values = tuple(red | green << 8 | blue << 16 for red, green, blue in colors)
             for r in range(rows):
                 for c in range(cols):
-                    red,green,blue=colors[r*cols+c]
-                    data.Color[r][c]=red | green << 8 | blue << 16
-            effect_id=EffectId()
-            created=int(self.dll.CreateEffect(device_guid(target['id']),7,C.byref(data),C.byref(effect_id)))
-            activated=int(self.dll.SetEffect(effect_id)) if created == 0 else None
-            stages[device]={'create':created,'activate':activated}
-            results[device]=created or activated or 0
-            if created == 0:
-                if activated == 0:
-                    previous=self.active_effects.get(device)
-                    self.active_effects[device]=effect_id
-                    if previous is not None:
-                        self.retired_effects.append((time.monotonic(),previous))
-                else:
-                    self.dll.DeleteEffect(effect_id)
+                    data.Color[r][c] = values[r*cols+c]
+            guid = device_guid(target['id'])
+            results[device], stages[device] = self._deliver(device, values,
+                lambda pointer: self.dll.CreateEffect(guid, 7, C.byref(data), pointer))
         cutoff = time.monotonic() - self.effect_retention_seconds
         while self.retired_effects and self.retired_effects[0][0] <= cutoff:
             _, retired = self.retired_effects.popleft()
             self.dll.DeleteEffect(retired)
         self.diagnostics['retained_effects'] = len(self.retired_effects) + len(self.active_effects)
+        if self.immediate:
+            self.diagnostics['effect_mode'] = 'immediate'
         digest = hashlib.sha256(bytes(v for row in pixels for pixel in row for v in pixel)).hexdigest()[:16]
         if digest != self.diagnostics.get('frame_hash'):
             self.diagnostics['changed_frames'] += 1
@@ -288,6 +316,7 @@ class Chroma:
         finally:
             self.active_effects.clear()
             self.retired_effects.clear()
+            self.delivered.clear()
             self.diagnostics['retained_effects'] = 0
             self.dll = None
             self.diagnostics['control_active'] = None

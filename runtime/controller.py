@@ -66,6 +66,9 @@ def in_fortnite():
         K.CloseHandle(handle)
 
 class App:
+    quit_requested = False
+    window_visible = False
+    hwnd = None
     def __init__(self):
         self.root = tk.Tk()
         if '--background' in sys.argv:
@@ -103,6 +106,10 @@ class App:
         self.last_keys = set()
         self.last_command = 0
         self.last_save = 0
+        self.hwnd = None
+        self.window_visible = '--background' not in sys.argv
+        self.quit_requested = False
+        self.shown = [['#111111']*22 for _ in range(6)]
         self.app_flags = appstate.read_flags()
         self.app_checked = time.monotonic()
         self.acknowledged = []
@@ -185,7 +192,27 @@ class App:
         except Exception:
             self.root.report_callback_exception(*sys.exc_info())
         finally:
-            self.root.after(33, self.tick)
+            if self.quit_requested:
+                # The watchdog asks an auto-launched controller to exit after
+                # Fortnite closes; nothing stays resident between matches.
+                self.close(pause=False)
+            else:
+                self.root.after(33, self.tick)
+    def paint_keys(self, pixels):
+        """Mirror the frame on the window canvas only while it can be seen."""
+        if self.hwnd is None:
+            self.root.update_idletasks()
+            self.hwnd = U.GetAncestor(self.root.winfo_id(), 2)  # GA_ROOT
+        # show_window reveals the HWND directly, so ask Windows rather than Tk.
+        self.window_visible = bool(U.IsWindowVisible(self.hwnd)) and not U.IsIconic(self.hwnd)
+        if not self.window_visible:
+            return
+        for r in range(6):
+            for c in range(22):
+                color='#%02x%02x%02x'%pixels[r][c]
+                if self.shown[r][c]!=color:
+                    self.shown[r][c]=color
+                    self.canvas.itemconfig(self.keys[r][c],fill=color)
     @staticmethod
     def glow_overrides(cue, overrides):
         """Merge a Glow frame into the device override dict sent to the SDK."""
@@ -244,6 +271,7 @@ class App:
                 if cmd.get('action')=='start': self.start()
                 if cmd.get('action')=='stop': self.stop()
                 if cmd.get('action')=='show': self.show_window()
+                if cmd.get('action')=='quit': self.quit_requested=True
                 self.acknowledged=(self.acknowledged+[cmd['id']])[-32:]
                 self.last_save=0
                 path.unlink(missing_ok=True)
@@ -341,9 +369,7 @@ class App:
                                        if self.gameplay.action else None)
             apply_keys(pixels,cue['keys'])
             overrides=self.glow_overrides(cue,overrides)
-        for r in range(6):
-            for c in range(22):
-                self.canvas.itemconfig(self.keys[r][c],fill='#%02x%02x%02x'%pixels[r][c])
+        self.paint_keys(pixels)
         # Process presence activates the scheme even during loading or Alt-Tab.
         # HUD and input inference remain foreground-only. Closing the game releases Studio.
         stream = bool(sessions) or self.allow_preview.get()
@@ -375,12 +401,15 @@ class App:
             self.status.set('Output armed; waiting for Fortnite or the test checkbox.')
         self.active_label.set(f'Effect: {self.mode.upper()}  •  Output: {"armed" if self.output else "off"}')
         self.detail.set(self.observer.status+'\n'+self.audio.status)
-        if now-self.last_save>1:
+        # Heartbeat every 2 s (the MCP server calls it stale after 4 s); command
+        # acknowledgements reset last_save so they are written at once.
+        if now-self.last_save>=2:
             self.last_save=now
-            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.29','keyboard_extended':self.keyboard_extended,'chroma_app':dict(self.app_flags,problem=app_problem),'keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
-            tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2)); tmp.replace(STATE)
-    def close(self):
-        pause_for_session(ROOT, self.game_sessions)
+            data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.30','window_visible':self.window_visible,'keyboard_extended':self.keyboard_extended,'chroma_app':dict(self.app_flags,problem=app_problem),'keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
+            tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(data,separators=(',',':'))); tmp.replace(STATE)
+    def close(self, pause=True):
+        if pause:
+            pause_for_session(ROOT, self.game_sessions)
         self.output=False
         self.lighting.close()
         self.audio.stop_event.set(); self.observer.stop_event.set()

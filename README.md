@@ -1,6 +1,6 @@
 # Fortnite Chroma Lighting
 
-Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.29** combines held weapon rarity colors, hotbar keys, mouse neighbors, Huntsman Elite underglow and wrist-rest cues, a Mouse Bungee V3 Chroma ring, consumables, match-moment cues (Victory Royale fireworks, knocked siren, healing bar, reload, damage) and an audio-reactive emote light show (kick rings, VU wrist rest, drops, rotating palettes).
+Automatic Fortnite lighting for Windows and Razer Chroma devices. Controller **0.2.30** combines held weapon rarity colors, hotbar keys, mouse neighbors, Huntsman Elite underglow and wrist-rest cues, a Mouse Bungee V3 Chroma ring, consumables, match-moment cues (Victory Royale fireworks, knocked siren, healing bar, reload, damage) and an audio-reactive emote light show (kick rings, VU wrist rest, drops, rotating palettes).
 
 On confirmed placement, the numpad wall rises in rows, the stairs climb diagonally, the floor fills from 4 to 6, and the cone closes at 8. The material shimmer flashes as it locks in, then fades into the held blueprint when you keep the same piece selected. A held blueprint has a slow scanline across its interior and pulses when you place. Each confirmed placement sweeps its material across the keyboard underglow, and quick chains fill a combo meter along the wrist rest. [Play the numpad preview](workshop/build-renderer-preview.html).
 
@@ -23,7 +23,7 @@ Setup installs automatic start at Windows sign-in. To reinstall or repair it, ru
 powershell -ExecutionPolicy Bypass -File tools/install_autostart.ps1
 ~~~
 
-The per-user **Fortnite Chroma Automatic** Startup shortcut runs a hidden watcher. It recovers a closed or crashed renderer while Fortnite is running, without terminating a hung process. **Stop / release Razer**, or closing the controller, returns lighting to Synapse and pauses automatic output for that game instance. The next Fortnite launch resumes automatically; **Start** resumes sooner. Output releases when Fortnite exits. Reopening the launcher displays the existing controller; mutexes prevent duplicate watchers and renderers. To disable automatic launch, remove the shortcut from your Windows Startup folder and end only this project's watchdog process.
+The per-user **Fortnite Chroma Automatic** Startup shortcut runs a hidden watcher. It recovers a closed or crashed renderer while Fortnite is running, without terminating a hung process. **Stop / release Razer**, or closing the controller, returns lighting to Synapse and pauses automatic output for that game instance. The next Fortnite launch resumes automatically; **Start** resumes sooner. Output releases when Fortnite exits, and a renderer the watcher saw running with the game exits on its own 30 seconds later (a visible controller window, preview or manual test keeps it open). Reopening the launcher displays the existing controller; mutexes prevent duplicate watchers and renderers. To disable automatic launch, remove the shortcut from your Windows Startup folder and end only this project's watchdog process.
 
 ## Rarity layout
 

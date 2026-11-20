@@ -30,7 +30,8 @@ def main():
     watcher = json.loads((ROOT / 'watchdog-state.json').read_text())
     watch_process = psutil.Process(watcher['pid'])
     entry = ROOT / 'runtime/watchdog.py'
-    if (time.time() - watcher['timestamp'] > 5 or watch_process.name().lower() != 'pythonw.exe'
+    # The watchdog rewrites its state on change plus a 30 s heartbeat.
+    if (time.time() - watcher['timestamp'] > 35 or watch_process.name().lower() != 'pythonw.exe'
             or not any(str(Path(a).resolve()).casefold() == str(entry.resolve()).casefold()
                        for a in watch_process.cmdline()[1:] if not a.startswith('-'))):
         raise RuntimeError('No fresh identified watchdog; nothing stopped')

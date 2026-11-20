@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.30 — Lean launch with Fortnite
+
+- Fixed the controller's memory growth (about 3 MB/s live, 3 GB after a long session). SDK frames now go out as immediate NULL-effect-ID calls instead of a create/set/delete effect per device per frame. Unchanged device frames are skipped and reasserted once a second. If Chroma rejects immediate frames, the session falls back to stored effect IDs (`sdk_diagnostics.effect_mode`, `skipped_frames`).
+- The hidden controller window no longer repaints its 132 preview keys every frame. When the window is shown, only keys whose color changed are repainted.
+- `state.json` is written as compact JSON every 2 s instead of indented JSON every second. It now carries `window_visible`.
+- The watchdog writes `watchdog-state.json` only when something changes, plus a 30 s heartbeat. It polls every 5 s while nothing runs and every 2 s while Fortnite or the controller runs.
+- The controller exits on its own 30 s after Fortnite closes. The watchdog sends the new `quit` inbox command, and the controller releases the SDK before exiting. Nothing is killed. A controller that never ran with the game, has a visible window, or is in preview or manual-test mode is left running. The next Fortnite launch starts it again.
+- Tests: immediate frames, skip and reassert, effect-ID fallback, quit policy and watchdog record cadence (245 tests).
+
 ## 0.2.29 — Live emote wheel and audio response
 
 - The emote wheel now opens when the capture lands just after the wheel has already hidden the match HUD (1.5 s grace after the last live match HUD). Menus, chat and spectating clear the grace, and the direct emote key still needs a live match HUD.

@@ -81,7 +81,9 @@ class SdkFallbackTests(unittest.TestCase):
     def test_rejected_extended_frame_falls_back_for_the_session(self):
         chroma = self.chroma(1009)
         chroma.send(keys((5, 5, 5)))
-        self.assertEqual(chroma.dll.calls, [(underglow.EFFECT_TYPE, 324), (2, 132)])
+        # Immediate and effect-ID creates both reject type 9, so it is the frame type.
+        self.assertEqual(chroma.dll.calls, [(underglow.EFFECT_TYPE, 324), (underglow.EFFECT_TYPE, 324), (2, 132)])
+        self.assertTrue(chroma.immediate)
         self.assertFalse(chroma.keyboard_extended)
         self.assertIn('1009', chroma.diagnostics['keyboard_mode'])
         chroma.send(keys((6, 6, 6)))
