@@ -28,6 +28,7 @@ from hud import Observer
 from output import LightingOutput
 from audio import Audio
 from lifecycle import GamePresence, pause_for_session, paused, resume
+from device_profile import PROFILE_NAME, load_profile
 import appstate
 
 ROOT = Path(os.environ.get('FORTNITE_CHROMA_HOME', str(Path(__file__).resolve().parents[1])))
@@ -104,7 +105,11 @@ class App:
         self.dj_scale = tk.DoubleVar(value=1.15)
         self.dj_decay = tk.DoubleVar(value=.22)
         self.dj_background = tk.BooleanVar(value=True)
-        self.keyboard_extended = os.environ.get('FORTNITE_CHROMA_KEYBOARD_EXTENDED','1') != '0'
+        self.device_profile, self.profile_source, self.profile_error = load_profile(ROOT / PROFILE_NAME)
+        extended_override = os.environ.get('FORTNITE_CHROMA_KEYBOARD_EXTENDED')
+        self.keyboard_extended = (self.device_profile.keyboard_extended if extended_override is None
+                                  else extended_override != '0')
+        self.lighting.set_keyboard_extended(self.keyboard_extended)
         for variable in (self.dj_scale, self.dj_decay):
             variable.trace_add('write', lambda *_: self.audio.configure(self.dj_scale.get(), self.dj_decay.get()))
         self.last_keys = set()
@@ -346,13 +351,17 @@ class App:
             ripple_enabled=(foreground and self.output and self.automatic.get() and not blocked
                             and hud.in_match and not hud.menu and 0 <= now-hud.observed <= 1.8)
             equip_cue=self.selection_ripple.observe(slot_view,now,enabled=ripple_enabled,context=hud.spectating)
-            pixels=compose(self.gameplay.base,now,action,self.audio.bands,self.brightness.get(),now,dj_background=self.dj_background.get(),equipped_rarity=equipped_rarity,equip_cue=equip_cue,dj_motion=self.audio.motion)
-            # Quickbar rarities: keys 1-5, scroll wheel = previous slot, logo/underglow = next.
-            keyboard,mouse=slot_overlay(slot_view,now,self.brightness.get())
+            pixels=compose(self.gameplay.base,now,action,self.audio.bands,self.brightness.get(),now,
+                           dj_background=self.dj_background.get(),equipped_rarity=equipped_rarity,
+                           equip_cue=equip_cue,dj_motion=self.audio.motion,slot_keys=self.device_profile.hotbar_keys)
+            keyboard,mouse=slot_overlay(slot_view,now,self.brightness.get(),
+                                        slot_keys=self.device_profile.hotbar_keys,
+                                        mouse_zones=self.device_profile.mouse_zones)
             for (r,c),rgb in keyboard.items():
                 pixels[r][c]=rgb
-            for (r,c),rgb in self.build_pad.overlay(now,self.brightness.get()).items():
-                pixels[r][c]=rgb
+            if self.device_profile.build_numpad:
+                for (r,c),rgb in self.build_pad.overlay(now,self.brightness.get()).items():
+                    pixels[r][c]=rgb
             overrides={'mouse':mouse,'bungee':bungee_overlay(slot_view,self.brightness.get())} if slot_view else {}
             # Huntsman underglow/wrist rest (8x24 Color grid; key LEDs are unaffected):
             # storm, DJ floor, edit blueprint, low-health heartbeat, shield split,
@@ -404,12 +413,16 @@ class App:
         else:
             self.status.set('Output armed; waiting for Fortnite or the test checkbox.')
         self.active_label.set(f'Effect: {self.mode.upper()}  •  Output: {"armed" if self.output else "off"}')
-        self.detail.set(self.observer.status+'\n'+self.audio.status)
+        detail = self.observer.status+'\n'+self.audio.status
+        if self.profile_error:
+            detail += '\nUsing the default device profile. ' + self.profile_error
+        self.detail.set(detail)
         # Heartbeat every 2 s (the MCP server calls it stale after 4 s); command
         # acknowledgements reset last_save so they are written at once.
         if now-self.last_save>=2:
             self.last_save=now
             data={'pid':os.getpid(),'timestamp':time.time(),'mode':self.mode,'output_armed':self.output,'foreground_fortnite':foreground,'game_running':bool(sessions),'automatic_launch':self.autostart,'sdk_initialized':output_state['initialized'],'sdk_last_result':output_state['last_result'],'sdk_diagnostics':output_state['diagnostics'],'sdk_output':output_state,'physical_verified':False,'audio':self.audio.status,'observer':self.observer.status,'observer_diagnostics':self.observer.diagnostics,'acknowledged':self.acknowledged,'allow_preview':self.allow_preview.get(),'automatic':self.automatic.get(),'brightness':self.brightness.get(),'harvest':self.harvest.get(),'pickaxe_key':self.pickaxe_key.get(),'pickaxe_selected':self.pickaxe_selected,'controller_version':'0.2.30','window_visible':self.window_visible,'keyboard_extended':self.keyboard_extended,'chroma_app':dict(self.app_flags,problem=app_problem),'keybinds':self.binds_source,'dj_settings':{'scale':self.dj_scale.get(),'decay':self.dj_decay.get(),'background':self.dj_background.get()},'audio_peak':max(self.audio.bands),'audio_motion':self.audio.motion,'manual_test':self.manual_mode,'gameplay':self.gameplay.snapshot(),'build_pad':self.build_pad.snapshot(),'lighting':lighting_summary(slot_view,self.brightness.get())}
+            data['device_profile'] = {'source': self.profile_source, 'error': self.profile_error}
             tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(data,separators=(',',':'))); tmp.replace(STATE)
     def close(self, pause=True):
         if pause:

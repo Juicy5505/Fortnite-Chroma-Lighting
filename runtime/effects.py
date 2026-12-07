@@ -269,7 +269,7 @@ def frame(mode, elapsed, bands=None, brightness=.65, rarity=None, *, dj_backgrou
     return result
 
 
-def compose(base, elapsed, action=None, bands=None, brightness=.65, now=None, *, dj_background=True, equipped_rarity=None, equip_cue=None, dj_motion=None):
+def compose(base, elapsed, action=None, bands=None, brightness=.65, now=None, *, dj_background=True, equipped_rarity=None, equip_cue=None, dj_motion=None, slot_keys=None):
     """Layer a short action over the persistent scene; priority is in Gameplay.
 
     Black/near-black animation pixels are transparent. This preserves storm
@@ -285,7 +285,7 @@ def compose(base, elapsed, action=None, bands=None, brightness=.65, now=None, *,
                 scene[r][c]=rarity_rgb(equipped_rarity,level,brightness)
     if action is None:
         if base == 'idle' and equip_cue is not None:
-            scene=selection_ripple(scene,*equip_cue,brightness)
+            scene=selection_ripple(scene,*equip_cue,brightness,slot_keys=slot_keys)
         return scene
     elapsed=max(0.,now-action.started)
     overlay=frame(action.mode,elapsed,bands,brightness,action.rarity,dj_background=dj_background)
@@ -335,11 +335,12 @@ class SelectionRipple:
             return self.selection,self.rarity,now-self.started
         return None
 
-def selection_ripple(scene, slot, rarity, age, brightness):
+def selection_ripple(scene, slot, rarity, age, brightness, *, slot_keys=None):
     """A fading rarity wave from the selected number key; preserve the input."""
-    if slot not in SLOT_KEYS or rarity not in RARITY_HUES or not 0 <= age < .75:
+    slot_keys = SLOT_KEYS if slot_keys is None else slot_keys
+    if slot not in slot_keys or rarity not in RARITY_HUES or not 0 <= age < .75:
         return scene
-    origin_row,origin_col=SLOT_KEYS[slot]
+    origin_row,origin_col=slot_keys[slot]
     progress=age/.75
     radius=24*progress
     color=rarity_rgb(rarity,.98,brightness)
@@ -359,6 +360,7 @@ def selection_ripple(scene, slot, rarity, age, brightness):
 MOUSE_PREVIOUS = ((2,3),)+tuple((r,c) for r in range(1,4) for c in (0,6))
 MOUSE_CURRENT = ((4,0),(4,3),(4,6))
 MOUSE_NEXT = ((7,3),)+tuple((r,c) for r in range(5,8) for c in (0,6))+tuple((8,c) for c in range(1,6))
+MOUSE_ZONES = {'previous': MOUSE_PREVIOUS, 'held': MOUSE_CURRENT, 'next': MOUSE_NEXT}
 
 def held_rarity(view):
     if view.get('current') == 0:
@@ -403,23 +405,26 @@ def rarity_rgb(rarity, value, brightness):
     level=max(0.,min(1.,value))*max(0.,min(1.,brightness))
     return tuple(round(v*255) for v in colorsys.hsv_to_rgb(hue,sat,level))
 
-def slot_overlay(view, now, brightness=.65):
+def slot_overlay(view, now, brightness=.65, *, slot_keys=None, mouse_zones=None):
     """Return ({keyboard (r,c): rgb}, {mouse (r,c): rgb}) for Gameplay.slot_view()."""
     if not view:
         return {},{}
+    slot_keys = SLOT_KEYS if slot_keys is None else slot_keys
+    mouse_zones = MOUSE_ZONES if mouse_zones is None else mouse_zones
     keyboard={}
     current=view.get('current')
     for slot,rarity in view.get('slots',{}).items():
-        if slot in SLOT_KEYS:
+        if slot in slot_keys:
             value=.96+.04*math.sin(now*4) if slot == current else .78
-            keyboard[SLOT_KEYS[slot]]=rarity_rgb(rarity,value,brightness)
+            keyboard[slot_keys[slot]]=rarity_rgb(rarity,value,brightness)
     mouse={}
-    for neighbor,cells in ((view.get('previous'),MOUSE_PREVIOUS),(view.get('next'),MOUSE_NEXT)):
+    for role in ('previous', 'next'):
+        neighbor = view.get(role)
         if neighbor:
             rgb=rarity_rgb(neighbor[1],.9,brightness)
-            mouse.update((cell,rgb) for cell in cells)
+            mouse.update((cell,rgb) for cell in mouse_zones[role])
     rgb=rarity_rgb(held_rarity(view),.9,brightness)
-    mouse.update((cell,rgb) for cell in MOUSE_CURRENT)
+    mouse.update((cell,rgb) for cell in mouse_zones['held'])
     return keyboard,mouse
 
 

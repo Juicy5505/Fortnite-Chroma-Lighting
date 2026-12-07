@@ -2,7 +2,9 @@
 
 Both Codex and Claude Code read this file. Codex reads `AGENTS.md` directly. Claude Code reads `CLAUDE.md`, which imports this file. Put shared rules here, not in `CLAUDE.md`.
 
-## Start and end of every session
+For a fresh clone, follow [the install and hardware mapping guide](README.md#install). Use `device-profile.json` in the clone root for the local hardware mapping. Validate it before restarting the controller.
+
+## Start and end of a maintenance session
 
 1. **Start:** read `HANDOFF.md` in this folder if it exists. It holds the live task, the last verified state and the next steps. Then run `git status -sb` and `git log --oneline -3`.
 2. **During:** another agent may have edited files since `HANDOFF.md` was written, so trust git and the files over the handoff. Keep unrelated dirty files. Never act under the other agent's identity.
@@ -25,7 +27,7 @@ Local Fortnite lighting for Alex's Razer hardware:
 
 It is driven through the Razer Chroma SDK. It infers game state only from the screen HUD, audio and the user's own inputs. It ships as a Claude Code plugin (`.claude-plugin/`) and a Codex plugin (`.codex-plugin/`), both with the `razer-local` MCP server.
 
-- Canonical source: `A:\Fortnite Chroma\fortnite-chroma`. GitHub `origin/main` is private.
+- Alex's maintenance checkout is `A:\Fortnite Chroma\fortnite-chroma`.
 - Version: see `VERSION`. When bumping, update every file that carries the version: `plugin.json`, both plugin manifests, `workshop/catalog.json`, `build-keypad-map.json`, `BUILD-KEYPAD-MAP.md`, `README.md`, `skills/fortnite-chroma/SKILL.md` and the `CHANGELOG.md` entry. Also bump `controller_version` in `runtime/controller.py`.
 - Sibling project: `A:\Fortnite Chroma\Fortnite-Chroma-Lighting-agent`, a Python Claude Agent SDK app (lighting design assistant) that vendors this repo's SDK layer. See its own `AGENTS.md`.
 - NZXT work is parked in `A:\Fortnite Chroma\parked`. **No NZXT content in this repo.**
@@ -49,10 +51,10 @@ It is driven through the Razer Chroma SDK. It infers game state only from the sc
 
 ## Commands
 
-Run these from `A:\Fortnite Chroma\fortnite-chroma`, with the shared venv at `A:\Fortnite Chroma\.venv`.
+Run tests from the clone root with the Python environment created by Setup.
 
-```sh
-"/a/Fortnite Chroma/.venv/Scripts/python.exe" -m unittest discover -s tests -p 'test_*.py'
+```powershell
+./.venv/Scripts/python.exe -m unittest discover -s tests -p 'test_*.py'
 ```
 
 The MCP server is defined in `.mcp.json`, which is gitignored. It runs:

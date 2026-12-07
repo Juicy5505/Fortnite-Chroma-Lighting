@@ -1,3 +1,5 @@
+param([switch]$NoAutostart)
+
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $project '.venv\Scripts\python.exe'
@@ -19,6 +21,7 @@ foreach ($name in @('.mcp.json','mcp.json')) {
     [IO.File]::WriteAllText($destination, $json)
 }
 Write-Host 'Dependencies and local MCP configuration are ready.'
+if ($NoAutostart) { return }
 & (Join-Path $PSScriptRoot 'install_autostart.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Automatic startup installation failed.' }
 Write-Host 'Automatic startup installed. Fortnite lighting starts whenever the game runs.'

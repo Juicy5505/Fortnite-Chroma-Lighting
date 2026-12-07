@@ -3,6 +3,7 @@
 __pycache__/
 *.py[cod]
 state.json
+device-profile.json
 command.json
 commands/
 *.lock

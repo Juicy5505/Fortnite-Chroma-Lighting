@@ -17,13 +17,53 @@ Each grid shows the Huntsman underglow with the wrist rest along the bottom. The
 3. Open Fortnite. The watcher launches the renderer when the Fortnite game process appears, including during loading and Alt-Tab. Use **Start Fortnite Chroma.cmd** to open the controls. Gameplay inference needs a readable English match HUD in the foreground.
 4. In Razer Chroma Apps, enable the main switch and this controller's pythonw.exe entry. Give it priority over competing lighting apps. Disable the built-in Fortnite integration if it overrides the custom renderer.
 
-Setup installs automatic start at Windows sign-in. To reinstall or repair it, run:
+Clone from PowerShell in the folder where you want to keep the project.
+
+~~~powershell
+git clone https://github.com/Juicy5505/Fortnite-Chroma-Lighting.git
+Set-Location Fortnite-Chroma-Lighting
+& '.\Setup Fortnite Chroma.cmd'
+~~~
+
+Setup installs automatic start at Windows sign-in. Use `tools/setup.ps1 -NoAutostart` to prepare the Python environment and assistant configuration without registering a Startup shortcut. To reinstall or repair automatic startup, run the installer below.
 
 ~~~powershell
 powershell -ExecutionPolicy Bypass -File tools/install_autostart.ps1
 ~~~
 
 The per-user **Fortnite Chroma Automatic** Startup shortcut runs a hidden watcher. It recovers a closed or crashed renderer while Fortnite is running, without terminating a hung process. **Stop / release Razer**, or closing the controller, returns lighting to Synapse and pauses automatic output for that game instance. The next Fortnite launch resumes automatically; **Start** resumes sooner. Output releases when Fortnite exits, and a renderer the watcher saw running with the game exits on its own 30 seconds later (a visible controller window, preview or manual test keeps it open). Reopening the launcher displays the existing controller; mutexes prevent duplicate watchers and renderers. To disable automatic launch, remove the shortcut from your Windows Startup folder and end only this project's watchdog process.
+
+## Adapt the scheme to your keyboard and mouse
+
+Open the clone in your local AI assistant and give it this prompt.
+
+> Follow the setup guide in README.md. Identify my keyboard and mouse models and the LEDs available through Razer Chroma. Use workshop/device-profile.example.json to create or update my local device-profile.json. Validate the mapping, apply it to the Fortnite Chroma controller, and tell me which keys and zones I should see during a match.
+
+This controller sends Windows Razer Chroma SDK frames. Device support and the number of independently addressable LEDs depend on your hardware. Use the assistant's `razer_list_devices` and `razer_get_device_layouts` tools if available. Without MCP, the following command lists keyboard and mouse model definitions installed with the SDK.
+
+~~~powershell
+./.venv/Scripts/python.exe -c "import sys, json; sys.path.insert(0, 'runtime'); from layouts import device_layouts; print(json.dumps([d for d in device_layouts()['devices'] if d['category'] in ('keyboard','mouse')], indent=2))"
+~~~
+
+Match those definitions to the actual models shown in Synapse. Use Windows renderer-frame coordinates that are supported for the model. The SDK's installed device matrix, physical LED numbers and renderer frame can use different coordinate spaces. Where the model or mapping is uncertain, verify the LEDs before assigning a zone.
+
+Create `device-profile.json` in the clone root using the [example profile](workshop/device-profile.example.json) as a starting point. The example preserves the stock Huntsman Elite and Mamba Elite layout. Git ignores the local file.
+
+| Field | How to map it |
+| --- | --- |
+| `hotbar_keys` | Five entries in slot order. Use zero-based `[row, column]` cells in the 6×22 keyboard frame, with `null` for any unmapped slot. The selection ripple follows the mapped key. |
+| `mouse_zones` | Assign distinct zero-based cells in the 9×7 mouse frame to `previous`, `held` and `next`. For a single addressable zone, populate only `held`. Three empty lists turn off the mouse rarity overlay and retain the general animations. |
+| `keyboard_extended` | Set to `false` for keyboards that use the standard 6×22 frame. Keep `true` for a compatible underglow keyboard. |
+| `build_numpad` | Set to `false` on keyboards without a numpad to turn off that overlay. |
+
+Validate the profile and restart the controller to apply it.
+
+~~~powershell
+./.venv/Scripts/python.exe runtime/device_profile.py
+powershell -ExecutionPolicy Bypass -File tools/restart_background_controller.ps1
+~~~
+
+Controller status reports `device_profile.source` as `custom` when the profile loads. If the file is invalid, the controller reports the error and uses the stock layout. In a match, switch between two differently colored items and check the mapped hotbar keys and mouse zones.
 
 ## Rarity layout
 
@@ -66,8 +106,6 @@ The native Razer SDK receives keyboard, mouse, mousepad, headset, keypad and Chr
 
 If Studio lighting persists, check the Chroma Apps main switch, the enabled **Fortnite Chroma Custom Lighting** pythonw.exe entry, controller output and app priority. Fortnite focus gates HUD inference, not renderer activation. SDK success proves software acceptance; looking at the hardware confirms its visible layout. A registry readback does not prove that the running Razer service refreshed.
 
-On the owner's latest 0.2.21 check, Studio lighting still persisted despite accepted frames and enabled app priority. A Windows restart is pending as a service-refresh check. This release does not claim that the physical activation problem is resolved.
-
 For a safe background restart:
 
 ~~~powershell
@@ -91,7 +129,7 @@ Setup generates local .mcp.json and mcp.json using your installation path. Regis
 
 The package command writes a curated versioned ZIP beside the project and verifies every file hash. It excludes local state, logs, commands, captures, backups, generated MCP paths and environments. Upstream research headers retain their original license and provenance under research/official-wrapper.
 
-The 0.2.21 suite passes **153 tests**, including the 42 weapon/rarity combinations, Mythic persistence, mouse bands, bungee front arc, native SDK buffer size, recovery history, device-map validation and spectator input isolation. Live lifecycle verification confirmed that Stop releases the SDK and is respected by the watcher, and that removing the verified project controller lets the watcher relaunch a streaming renderer. Sign-in startup after a full reboot has not yet been exercised. The owner previously confirmed the selected-slot glow and held-rarity scheme change, but the latest session still shows Studio lighting. All effects on all hardware have not been physically validated. A friend's clean-machine setup has not yet been exercised.
+The offline suite includes the 42 weapon and rarity combinations, mouse zones, custom device profiles, SDK buffer size, recovery history and spectator input isolation. The visible result depends on the connected hardware and Chroma Apps output control.
 
 Implementation research from TintaView, OpenRazer and Polychromatic is documented with pinned revisions in [upstream review](skills/fortnite-chroma/references/upstream-review.md). This Windows controller continues to use the native Razer SDK; the Linux driver and frontend are reference material.
 
